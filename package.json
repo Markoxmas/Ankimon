@@ -10,6 +10,7 @@
     "dev:api": "pnpm --filter @ankimon/api dev",
     "build": "pnpm run -r build",
     "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @ankimon/api db:migrate"
   }
 }

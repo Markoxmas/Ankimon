@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx src/db/migrate.ts && tsx watch src/index.ts",
+    "db:migrate": "tsx src/db/migrate.ts",
     "build": "tsc",
     "start": "node dist/index.js"
   },
@@ -12,11 +13,14 @@
     "@ankimon/shared": "workspace:*",
     "@fastify/cors": "^10.0.2",
     "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.2.1",
-    "postgres": "^3.4.5"
+    "postgres": "^3.4.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.5",
+    "drizzle-kit": "^0.31.11",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3"
   }

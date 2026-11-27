@@ -1,0 +1,74 @@
+import {
+  createLanguageBodySchema,
+  languageListSchema,
+  languageSchema,
+} from "@ankimon/shared";
+import { asc, eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { db } from "../db/drizzle.js";
+import { languages } from "../db/schema.js";
+
+function toLanguageDto(row: typeof languages.$inferSelect) {
+  return languageSchema.parse({
+    id: row.id,
+    name: row.name,
+    createdAt: row.createdAt.toISOString(),
+  });
+}
+
+export async function registerLanguageRoutes(app: FastifyInstance) {
+  app.get("/api/languages", async (_request, reply) => {
+    const rows = await db
+      .select()
+      .from(languages)
+      .orderBy(asc(languages.name));
+
+    return reply.send(
+      languageListSchema.parse({
+        items: rows.map(toLanguageDto),
+      }),
+    );
+  });
+
+  app.post("/api/languages", async (request, reply) => {
+    const parsed = createLanguageBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    try {
+      const [row] = await db
+        .insert(languages)
+        .values({ name: parsed.data.name })
+        .returning();
+
+      return reply.status(201).send(toLanguageDto(row));
+    } catch (err: unknown) {
+      const pgCode =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: string }).code)
+          : null;
+      if (pgCode === "23505") {
+        return reply.status(409).send({ error: "Language already exists" });
+      }
+      throw err;
+    }
+  });
+
+  app.delete("/api/languages/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const [deleted] = await db
+      .delete(languages)
+      .where(eq(languages.id, id))
+      .returning();
+
+    if (!deleted) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    return reply.status(204).send();
+  });
+}

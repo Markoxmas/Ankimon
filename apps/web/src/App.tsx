@@ -1,36 +1,16 @@
-import { useEffect, useState } from 'react'
-import { APP_NAME } from '@ankimon/shared'
-import './App.css'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppShell } from './layout/AppShell'
+import { SettingsPage } from './features/languages/SettingsPage'
+import { HomePage } from './pages/HomePage'
 
-type ApiHello = { message: string }
-type DbHealth = { status: string; database: boolean }
-
-function App() {
-  const [apiMessage, setApiMessage] = useState<string | null>(null)
-  const [dbStatus, setDbStatus] = useState<string | null>(null)
-
-  useEffect(() => {
-    fetch('/api/hello')
-      .then((res) => res.json())
-      .then((data: ApiHello) => setApiMessage(data.message))
-      .catch(() => setApiMessage('Could not reach API'))
-
-    fetch('/api/health/db')
-      .then((res) => res.json())
-      .then((data: DbHealth) =>
-        setDbStatus(data.database ? 'connected' : 'not connected'),
-      )
-      .catch(() => setDbStatus('not connected'))
-  }, [])
-
+export default function App() {
   return (
-    <main className="hello">
-      <h1>Hello from {APP_NAME}</h1>
-      <p>Frontend is running.</p>
-      <p>API: {apiMessage ?? '…'}</p>
-      <p>Database: {dbStatus ?? '…'}</p>
-    </main>
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<HomePage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   )
 }
-
-export default App
