@@ -1,27 +1,38 @@
 import type { LanguageDto, VocabularyDto } from '@ankimon/shared'
+import { getVocabularyListPrimary } from '@ankimon/shared'
+import { TrashIcon } from '../languages/TrashIcon'
 
 type VocabularyListItemProps = {
   item: VocabularyDto
   language: LanguageDto
+  onDelete: (item: VocabularyDto) => void
 }
 
 export function VocabularyListItem({
   item,
   language,
+  onDelete,
 }: VocabularyListItemProps) {
-  const isScriptMode =
-    language.usesNativeScript && language.vocabularyDisplayMode === 'script'
-
-  const primary = isScriptMode
-    ? item.writing?.trim() || '—'
-    : item.foreign
+  const foreignLine = getVocabularyListPrimary(item, language)
 
   return (
-    <li className="rounded-xl border border-border bg-surface-raised px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-lg font-semibold text-white">{primary}</span>
-        <span className="text-base text-slate-300">{item.native}</span>
+    <li className="flex items-stretch gap-2 rounded-xl border border-border bg-surface-raised px-2 py-2">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-2 py-1">
+        <span className="text-base font-bold leading-snug text-white">
+          {foreignLine}
+        </span>
+        <span className="text-sm font-normal leading-snug text-slate-400">
+          {item.native}
+        </span>
       </div>
+      <button
+        type="button"
+        aria-label={`Delete ${foreignLine}`}
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center self-center rounded-xl text-slate-400 hover:bg-surface-overlay hover:text-red-400"
+        onClick={() => onDelete(item)}
+      >
+        <TrashIcon />
+      </button>
     </li>
   )
 }

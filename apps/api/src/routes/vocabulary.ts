@@ -1,9 +1,10 @@
 import {
   createVocabularyBodySchema,
+  vocabularyDuplicatesQuerySchema,
   vocabularyItemSchema,
   vocabularyListSchema,
 } from "@ankimon/shared";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db } from "../db/drizzle.js";
@@ -38,6 +39,32 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
       .select()
       .from(vocabularyItems)
       .where(eq(vocabularyItems.languageId, parsed.data.languageId))
+      .orderBy(asc(vocabularyItems.createdAt));
+
+    return reply.send(
+      vocabularyListSchema.parse({
+        items: rows.map(toVocabularyDto),
+      }),
+    );
+  });
+
+  app.get("/api/vocabulary/duplicates", async (request, reply) => {
+    const parsed = vocabularyDuplicatesQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const rows = await db
+      .select()
+      .from(vocabularyItems)
+      .where(
+        and(
+          eq(vocabularyItems.languageId, parsed.data.languageId),
+          eq(vocabularyItems.foreignText, parsed.data.foreign),
+        ),
+      )
       .orderBy(asc(vocabularyItems.createdAt));
 
     return reply.send(
@@ -82,5 +109,20 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
       .returning();
 
     return reply.status(201).send(toVocabularyDto(row));
+  });
+
+  app.delete("/api/vocabulary/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const [deleted] = await db
+      .delete(vocabularyItems)
+      .where(eq(vocabularyItems.id, id))
+      .returning();
+
+    if (!deleted) {
+      return reply.status(404).send({ error: "Vocabulary not found" });
+    }
+
+    return reply.status(204).send();
   });
 }

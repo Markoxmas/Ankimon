@@ -28,6 +28,29 @@ export const vocabularyListSchema = z.object({
 
 export type VocabularyListDto = z.infer<typeof vocabularyListSchema>;
 
+export const vocabularyDuplicatesQuerySchema = z.object({
+  languageId: z.string().uuid(),
+  foreign: z.string().trim().min(1),
+});
+
+export type VocabularyDuplicatesQuery = z.infer<
+  typeof vocabularyDuplicatesQuerySchema
+>;
+
+export function getVocabularyListPrimary(
+  item: VocabularyDto,
+  language: Pick<LanguageDto, "usesNativeScript" | "vocabularyDisplayMode">,
+): string {
+  const isScriptMode =
+    language.usesNativeScript && language.vocabularyDisplayMode === "script";
+
+  if (isScriptMode) {
+    return item.writing?.trim() ? item.writing : "—";
+  }
+
+  return item.foreign;
+}
+
 export function getVocabularyHeadline(
   item: VocabularyDto,
   language: Pick<LanguageDto, "usesNativeScript" | "vocabularyDisplayMode">,

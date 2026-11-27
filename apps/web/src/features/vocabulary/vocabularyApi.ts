@@ -25,6 +25,19 @@ export const vocabularyApi = createApi({
             ]
           : [{ type: 'Vocabulary', id: `LIST-${languageId}` }],
     }),
+    getVocabularyDuplicates: builder.query<
+      VocabularyDto[],
+      { languageId: string; foreign: string }
+    >({
+      query: ({ languageId, foreign }) => {
+        const params = new URLSearchParams({
+          languageId,
+          foreign,
+        })
+        return `/vocabulary/duplicates?${params.toString()}`
+      },
+      transformResponse: (response: VocabularyListDto) => response.items,
+    }),
     createVocabulary: builder.mutation<VocabularyDto, CreateVocabularyBody>({
       query: (body) => ({
         url: '/vocabulary',
@@ -35,8 +48,25 @@ export const vocabularyApi = createApi({
         { type: 'Vocabulary', id: `LIST-${body.languageId}` },
       ],
     }),
+    deleteVocabulary: builder.mutation<
+      void,
+      { id: string; languageId: string }
+    >({
+      query: ({ id }) => ({
+        url: `/vocabulary/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, { id, languageId }) => [
+        { type: 'Vocabulary', id },
+        { type: 'Vocabulary', id: `LIST-${languageId}` },
+      ],
+    }),
   }),
 })
 
-export const { useGetVocabularyQuery, useCreateVocabularyMutation } =
-  vocabularyApi
+export const {
+  useGetVocabularyQuery,
+  useLazyGetVocabularyDuplicatesQuery,
+  useCreateVocabularyMutation,
+  useDeleteVocabularyMutation,
+} = vocabularyApi

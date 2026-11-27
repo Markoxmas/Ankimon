@@ -1,12 +1,16 @@
+import type { VocabularyDto } from '@ankimon/shared'
+import { getVocabularyListPrimary } from '@ankimon/shared'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppSelector } from '../../app/hooks'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { useGetLanguagesQuery } from '../languages/languagesApi'
 import { selectSelectedLanguageId } from '../languages/selectSelectedLanguageId'
 import { AddVocabularyModal } from './AddVocabularyModal'
 import { VocabularyListItem } from './VocabularyListItem'
 import {
   useCreateVocabularyMutation,
+  useDeleteVocabularyMutation,
   useGetVocabularyQuery,
 } from './vocabularyApi'
 
@@ -17,12 +21,25 @@ export function VocabularyPage() {
   })
   const language = languages.find((entry) => entry.id === selectedLanguageId)
   const [addOpen, setAddOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<VocabularyDto | null>(null)
 
   const { data: items = [], isLoading, isError } = useGetVocabularyQuery(
     selectedLanguageId ?? '',
     { skip: !selectedLanguageId },
   )
   const [createVocabulary] = useCreateVocabularyMutation()
+  const [deleteVocabulary, deleteState] = useDeleteVocabularyMutation()
+
+  async function handleConfirmDelete() {
+    if (!pendingDelete || !selectedLanguageId) {
+      return
+    }
+    await deleteVocabulary({
+      id: pendingDelete.id,
+      languageId: selectedLanguageId,
+    }).unwrap()
+    setPendingDelete(null)
+  }
 
   return (
     <section>
@@ -54,15 +71,17 @@ export function VocabularyPage() {
         </p>
       ) : null}
 
-      <ul className="mt-8 flex flex-col gap-2">
+      <ul className="mt-8 grid grid-cols-1 gap-2 md:grid-cols-2">
         {isLoading ? (
-          <li className="text-sm text-slate-400">Loading…</li>
+          <li className="col-span-full text-sm text-slate-400">Loading…</li>
         ) : null}
         {isError ? (
-          <li className="text-sm text-red-400">Could not load vocabulary.</li>
+          <li className="col-span-full text-sm text-red-400">
+            Could not load vocabulary.
+          </li>
         ) : null}
         {language && !isLoading && !isError && items.length === 0 ? (
-          <li className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-slate-500">
+          <li className="col-span-full rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-slate-500">
             No words yet. Tap Add to create one.
           </li>
         ) : null}
@@ -72,10 +91,32 @@ export function VocabularyPage() {
                 key={`${item.id}-${language.vocabularyDisplayMode}`}
                 item={item}
                 language={language}
+                onDelete={setPendingDelete}
               />
             ))
           : null}
       </ul>
+
+      <ConfirmModal
+        open={pendingDelete !== null && language !== undefined}
+        title="Delete vocabulary?"
+        description={
+          pendingDelete && language ? (
+            <>
+              Delete{' '}
+              <strong>
+                {getVocabularyListPrimary(pendingDelete, language)}
+              </strong>{' '}
+              ({pendingDelete.native})? This cannot be undone.
+            </>
+          ) : null
+        }
+        confirming={deleteState.isLoading}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          void handleConfirmDelete()
+        }}
+      />
 
       {language ? (
         <AddVocabularyModal
