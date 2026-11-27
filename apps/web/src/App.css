@@ -1,0 +1,7 @@
+.hello {
+  margin: 0 auto;
+  max-width: 32rem;
+  padding: 2rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}

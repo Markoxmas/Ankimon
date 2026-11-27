@@ -1,0 +1,15 @@
+{
+  "name": "ankimon",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ankimon/web --filter @ankimon/api dev",
+    "dev:web": "pnpm --filter @ankimon/web dev",
+    "dev:api": "pnpm --filter @ankimon/api dev",
+    "build": "pnpm run -r build",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down"
+  }
+}

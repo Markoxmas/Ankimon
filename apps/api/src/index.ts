@@ -1,0 +1,44 @@
+import "dotenv/config";
+import cors from "@fastify/cors";
+import Fastify from "fastify";
+import { APP_NAME } from "@ankimon/shared";
+import { checkDbConnection } from "./db.js";
+
+const port = Number(process.env.API_PORT ?? 3000);
+const host = process.env.API_HOST ?? "0.0.0.0";
+
+async function buildServer() {
+  const app = Fastify({ logger: true });
+
+  await app.register(cors, {
+    origin: true,
+    credentials: true,
+  });
+
+  app.get("/api/hello", async () => ({
+    message: `Hello from ${APP_NAME} API`,
+  }));
+
+  app.get("/api/health", async () => ({
+    status: "ok",
+  }));
+
+  app.get("/api/health/db", async () => {
+    const database = await checkDbConnection();
+    return {
+      status: database ? "ok" : "error",
+      database,
+    };
+  });
+
+  return app;
+}
+
+const app = await buildServer();
+
+try {
+  await app.listen({ port, host });
+} catch (err) {
+  app.log.error(err);
+  process.exit(1);
+}
