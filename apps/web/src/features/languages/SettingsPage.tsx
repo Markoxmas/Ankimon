@@ -1,8 +1,9 @@
-import type { LanguageDto } from '@ankimon/shared'
+import type { CreateLanguageBody, LanguageDto } from '@ankimon/shared'
 import { useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { AddLanguageForm } from './AddLanguageForm'
+import { VocabularyDisplayModeSetting } from './VocabularyDisplayModeSetting'
 import { LanguageListItem } from './LanguageListItem'
 import {
   useCreateLanguageMutation,
@@ -23,9 +24,13 @@ export function SettingsPage() {
   const [deleteLanguage, deleteState] = useDeleteLanguageMutation()
   const [pendingDelete, setPendingDelete] = useState<LanguageDto | null>(null)
 
-  async function handleAdd(name: string) {
-    await createLanguage({ name }).unwrap()
+  async function handleAdd(body: CreateLanguageBody) {
+    await createLanguage(body).unwrap()
   }
+
+  const activeLanguage = languages.find(
+    (language) => language.id === selectedLanguageId,
+  )
 
   async function handleConfirmDelete() {
     if (!pendingDelete) {
@@ -77,6 +82,10 @@ export function SettingsPage() {
             />
           ))}
         </ul>
+
+        {activeLanguage?.usesNativeScript ? (
+          <VocabularyDisplayModeSetting language={activeLanguage} />
+        ) : null}
       </div>
 
       <ConfirmModal

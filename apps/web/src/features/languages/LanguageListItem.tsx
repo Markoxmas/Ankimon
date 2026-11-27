@@ -40,8 +40,13 @@ export function LanguageListItem({
             <span className="text-[10px] font-bold leading-none">✓</span>
           ) : null}
         </span>
-        <span className="text-base font-medium text-slate-100">
-          {language.name}
+        <span className="flex min-w-0 flex-col">
+          <span className="text-base font-medium text-slate-100">
+            {language.name}
+          </span>
+          {language.usesNativeScript ? (
+            <span className="text-xs text-slate-500">Native script</span>
+          ) : null}
         </span>
         {selected ? (
           <span className="ml-auto text-xs font-medium text-accent">Active</span>

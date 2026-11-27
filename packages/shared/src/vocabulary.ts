@@ -1,0 +1,63 @@
+import { z } from "zod";
+import type { LanguageDto } from "./language";
+export const vocabularyItemSchema = z.object({
+  id: z.string().uuid(),
+  languageId: z.string().uuid(),
+  writing: z.string().nullable(),
+  foreign: z.string(),
+  native: z.string(),
+  sentence: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export type VocabularyDto = z.infer<typeof vocabularyItemSchema>;
+
+export const createVocabularyBodySchema = z.object({
+  languageId: z.string().uuid(),
+  writing: z.string().trim().optional(),
+  foreign: z.string().trim().min(1, "Foreign word is required").max(500),
+  native: z.string().trim().min(1, "Native word is required").max(500),
+  sentence: z.string().trim().max(2000).optional(),
+});
+
+export type CreateVocabularyBody = z.infer<typeof createVocabularyBodySchema>;
+
+export const vocabularyListSchema = z.object({
+  items: z.array(vocabularyItemSchema),
+});
+
+export type VocabularyListDto = z.infer<typeof vocabularyListSchema>;
+
+export function getVocabularyHeadline(
+  item: VocabularyDto,
+  language: Pick<LanguageDto, "usesNativeScript" | "vocabularyDisplayMode">,
+): { primary: string; secondary: string } {
+  if (!language.usesNativeScript) {
+    return { primary: item.foreign, secondary: item.native };
+  }
+
+  if (language.vocabularyDisplayMode === "script") {
+    return {
+      primary: item.writing?.trim() ? item.writing : "—",
+      secondary: item.native,
+    };
+  }
+
+  return { primary: item.foreign, secondary: item.native };
+}
+
+export function getVocabularyFieldLabels(usesNativeScript: boolean) {
+  const shared = {
+    foreign: "Foreign",
+    native: "Native",
+    sentence: "Example sentence",
+  };
+
+  if (usesNativeScript) {
+    return { writing: "Script", ...shared };
+  }
+
+  return shared;
+}
+
+export type VocabularyFieldLabels = ReturnType<typeof getVocabularyFieldLabels>;

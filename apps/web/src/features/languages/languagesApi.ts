@@ -1,4 +1,9 @@
-import type { CreateLanguageBody, LanguageDto, LanguageListDto } from '@ankimon/shared'
+import type {
+  CreateLanguageBody,
+  LanguageDto,
+  LanguageListDto,
+  UpdateLanguageBody,
+} from '@ankimon/shared'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 
 export const languagesApi = createApi({
@@ -25,6 +30,35 @@ export const languagesApi = createApi({
       }),
       invalidatesTags: [{ type: 'Language', id: 'LIST' }],
     }),
+    updateLanguage: builder.mutation<
+      LanguageDto,
+      { id: string; body: UpdateLanguageBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `/languages/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data: updated } = await queryFulfilled
+          dispatch(
+            languagesApi.util.updateQueryData('getLanguages', undefined, (draft) => {
+              const index = draft.findIndex((entry) => entry.id === updated.id)
+              if (index !== -1) {
+                draft[index] = updated
+              }
+            }),
+          )
+        } catch {
+          // ignore
+        }
+      },
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'Language', id },
+        { type: 'Language', id: 'LIST' },
+      ],
+    }),
     deleteLanguage: builder.mutation<void, string>({
       query: (id) => ({
         url: `/languages/${id}`,
@@ -41,5 +75,6 @@ export const languagesApi = createApi({
 export const {
   useGetLanguagesQuery,
   useCreateLanguageMutation,
+  useUpdateLanguageMutation,
   useDeleteLanguageMutation,
 } = languagesApi
