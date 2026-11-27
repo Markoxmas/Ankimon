@@ -1,11 +1,13 @@
 import type {
   CreateVocabularyBody,
   LanguageDto,
+  ParsedBulkVocabularyRow,
   VocabularyDto,
 } from '@ankimon/shared'
-import { getVocabularyFieldLabels } from '@ankimon/shared'
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState } from 'react'
 import { DuplicateVocabularyModal } from './DuplicateVocabularyModal'
+import { BulkVocabularyForm } from './BulkVocabularyForm'
+import { SingleVocabularyForm } from './SingleVocabularyForm'
 import { useLazyGetVocabularyDuplicatesQuery } from './vocabularyApi'
 
 type AddVocabularyModalProps = {
@@ -15,8 +17,15 @@ type AddVocabularyModalProps = {
   onSubmit: (body: CreateVocabularyBody) => Promise<void>
 }
 
-const fieldClass =
-  'min-h-11 w-full rounded-xl border border-border bg-surface-overlay px-4 text-base text-foreground placeholder:text-slate-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40'
+type AddTab = 'single' | 'bulk'
+
+type BulkDuplicateContext = {
+  rows: ParsedBulkVocabularyRow[]
+  index: number
+  body: CreateVocabularyBody
+  lineNumber: number
+  duplicates: VocabularyDto[]
+}
 
 export function AddVocabularyModal({
   open,
@@ -24,91 +33,111 @@ export function AddVocabularyModal({
   onClose,
   onSubmit,
 }: AddVocabularyModalProps) {
-  const labels = getVocabularyFieldLabels(language.usesNativeScript)
   const [fetchDuplicates] = useLazyGetVocabularyDuplicatesQuery()
-  const [writing, setWriting] = useState('')
-  const [foreign, setForeign] = useState('')
-  const [native, setNative] = useState('')
-  const [sentence, setSentence] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<AddTab>('single')
   const [submitting, setSubmitting] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
-  const [pendingBody, setPendingBody] = useState<CreateVocabularyBody | null>(
-    null,
+  const [duplicateMode, setDuplicateMode] = useState<'single' | 'bulk'>(
+    'single',
   )
   const [duplicates, setDuplicates] = useState<VocabularyDto[]>([])
+  const [pendingSingleBody, setPendingSingleBody] =
+    useState<CreateVocabularyBody | null>(null)
+  const [bulkContext, setBulkContext] = useState<BulkDuplicateContext | null>(
+    null,
+  )
+  const [error, setError] = useState<string | null>(null)
+
+  const resetAndClose = useCallback(() => {
+    setTab('single')
+    setSubmitting(false)
+    setProgress(null)
+    setDuplicateOpen(false)
+    setPendingSingleBody(null)
+    setDuplicates([])
+    setBulkContext(null)
+    setError(null)
+    onClose()
+  }, [onClose])
 
   if (!open) {
     return null
   }
 
-  function resetForm() {
-    setWriting('')
-    setForeign('')
-    setNative('')
-    setSentence('')
-    setError(null)
-    setDuplicateOpen(false)
-    setPendingBody(null)
-    setDuplicates([])
-  }
-
-  function resetAndClose() {
-    resetForm()
-    onClose()
-  }
-
-  function buildBody(): CreateVocabularyBody | null {
-    const foreignTrimmed = foreign.trim()
-    const nativeTrimmed = native.trim()
-
-    if (!foreignTrimmed) {
-      setError('Foreign is required.')
-      return null
-    }
-    if (!nativeTrimmed) {
-      setError('Native is required.')
-      return null
-    }
-
-    return {
-      languageId: language.id,
-      writing: writing.trim() || undefined,
-      foreign: foreignTrimmed,
-      native: nativeTrimmed,
-      sentence: sentence.trim() || undefined,
-    }
-  }
-
-  async function saveBody(body: CreateVocabularyBody) {
-    await onSubmit(body)
-    resetAndClose()
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
-    setError(null)
-
-    const body = buildBody()
-    if (!body) {
+  async function processBulkRow(
+    rows: ParsedBulkVocabularyRow[],
+    index: number,
+  ): Promise<void> {
+    if (index >= rows.length) {
+      resetAndClose()
       return
     }
 
+    const row = rows[index]
+    setProgress(
+      `Importing line ${row.lineNumber} (${index + 1}/${rows.length})…`,
+    )
     setSubmitting(true)
+    setError(null)
+
     try {
-      const result = await fetchDuplicates({
+      const existing = await fetchDuplicates({
+        languageId: row.body.languageId,
+        foreign: row.body.foreign,
+      }).unwrap()
+
+      if (existing.length > 0) {
+        setDuplicateMode('bulk')
+        setDuplicates(existing)
+        setBulkContext({
+          rows,
+          index,
+          body: row.body,
+          lineNumber: row.lineNumber,
+          duplicates: existing,
+        })
+        setDuplicateOpen(true)
+        setSubmitting(false)
+        return
+      }
+
+      await onSubmit(row.body)
+      await processBulkRow(rows, index + 1)
+    } catch {
+      setError('Could not save vocabulary item.')
+      setSubmitting(false)
+      setProgress(null)
+    }
+  }
+
+  async function startBulkImport(rows: ParsedBulkVocabularyRow[]) {
+    setError(null)
+    setSubmitting(true)
+    await processBulkRow(rows, 0)
+  }
+
+  async function handleSingleSubmit(body: CreateVocabularyBody) {
+    setError(null)
+    setSubmitting(true)
+
+    try {
+      const existing = await fetchDuplicates({
         languageId: body.languageId,
         foreign: body.foreign,
       }).unwrap()
 
-      if (result.length > 0) {
-        setPendingBody(body)
-        setDuplicates(result)
+      if (existing.length > 0) {
+        setDuplicateMode('single')
+        setPendingSingleBody(body)
+        setDuplicates(existing)
         setDuplicateOpen(true)
+        setSubmitting(false)
         return
       }
 
-      await saveBody(body)
+      await onSubmit(body)
+      resetAndClose()
     } catch {
       setError('Could not save vocabulary item.')
     } finally {
@@ -116,13 +145,15 @@ export function AddVocabularyModal({
     }
   }
 
-  async function handleAddAnyway() {
-    if (!pendingBody) {
+  async function handleSingleAddAnyway() {
+    if (!pendingSingleBody) {
       return
     }
     setSubmitting(true)
     try {
-      await saveBody(pendingBody)
+      await onSubmit(pendingSingleBody)
+      setDuplicateOpen(false)
+      resetAndClose()
     } catch {
       setError('Could not save vocabulary item.')
       setDuplicateOpen(false)
@@ -131,6 +162,48 @@ export function AddVocabularyModal({
     }
   }
 
+  async function handleBulkAddAnyway() {
+    const ctx = bulkContext
+    if (!ctx) {
+      return
+    }
+    setSubmitting(true)
+    try {
+      await onSubmit(ctx.body)
+      setDuplicateOpen(false)
+      setBulkContext(null)
+      await processBulkRow(ctx.rows, ctx.index + 1)
+    } catch {
+      setError('Could not save vocabulary item.')
+      setDuplicateOpen(false)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleBulkSkip() {
+    const ctx = bulkContext
+    setDuplicateOpen(false)
+    setBulkContext(null)
+    if (!ctx) {
+      return
+    }
+    void processBulkRow(ctx.rows, ctx.index + 1)
+  }
+
+  function handleDuplicateCancel() {
+    if (duplicateMode === 'bulk') {
+      handleBulkSkip()
+      return
+    }
+    setDuplicateOpen(false)
+    setPendingSingleBody(null)
+    setDuplicates([])
+  }
+
+  const modalDuplicates =
+    bulkContext?.duplicates ?? duplicates
+
   return (
     <>
       <div
@@ -138,104 +211,130 @@ export function AddVocabularyModal({
         role="presentation"
         onClick={resetAndClose}
       >
-        <form
+        <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-vocab-title"
           className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface-raised p-5 shadow-xl shadow-black/40"
           onClick={(event) => event.stopPropagation()}
-          onSubmit={(event) => {
-            void handleSubmit(event)
-          }}
+          onKeyDown={(event) => event.stopPropagation()}
         >
           <h2 id="add-vocab-title" className="text-lg font-semibold text-white">
             Add vocabulary
           </h2>
           <p className="mt-1 text-sm text-slate-400">{language.name}</p>
 
-          <div className="mt-4 flex flex-col gap-3">
-            {language.usesNativeScript ? (
-              <label className="flex flex-col gap-1 text-sm text-slate-300">
-                <span>
-                  {'writing' in labels ? labels.writing : 'Script'}{' '}
-                  <span className="text-slate-500">(optional)</span>
-                </span>
-                <input
-                  type="text"
-                  value={writing}
-                  onChange={(event) => setWriting(event.target.value)}
-                  className={fieldClass}
-                  disabled={submitting}
-                />
-              </label>
-            ) : null}
-            <label className="flex flex-col gap-1 text-sm text-slate-300">
-              {labels.foreign}
-              <input
-                type="text"
-                value={foreign}
-                onChange={(event) => setForeign(event.target.value)}
-                className={fieldClass}
-                required
-                disabled={submitting}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-slate-300">
-              {labels.native}
-              <input
-                type="text"
-                value={native}
-                onChange={(event) => setNative(event.target.value)}
-                className={fieldClass}
-                required
-                disabled={submitting}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm text-slate-300">
-              <span>
-                {labels.sentence}{' '}
-                <span className="text-slate-500">(optional)</span>
-              </span>
-              <textarea
-                value={sentence}
-                onChange={(event) => setSentence(event.target.value)}
-                rows={3}
-                className={`${fieldClass} min-h-24 py-3`}
-                disabled={submitting}
-              />
-            </label>
+          <div className="mt-4 flex gap-1 rounded-xl bg-surface-overlay p-1">
+            <button
+              type="button"
+              className={`min-h-10 flex-1 rounded-lg text-sm font-medium transition ${
+                tab === 'single'
+                  ? 'bg-accent text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              disabled={submitting}
+              onClick={() => setTab('single')}
+            >
+              One word
+            </button>
+            <button
+              type="button"
+              className={`min-h-10 flex-1 rounded-lg text-sm font-medium transition ${
+                tab === 'bulk'
+                  ? 'bg-accent text-white'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              disabled={submitting}
+              onClick={() => setTab('bulk')}
+            >
+              Bulk add
+            </button>
           </div>
 
+          <div className="mt-4">
+            {tab === 'single' ? (
+              <SingleVocabularyForm
+                language={language}
+                disabled={submitting}
+                onSubmit={(body) => {
+                  void handleSingleSubmit(body)
+                }}
+              />
+            ) : (
+              <BulkVocabularyForm
+                language={language}
+                disabled={submitting}
+                onValidRows={(rows) => {
+                  void startBulkImport(rows)
+                }}
+              />
+            )}
+          </div>
+
+          {progress ? (
+            <p className="mt-3 text-sm text-slate-400">{progress}</p>
+          ) : null}
           {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
 
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-row flex-wrap justify-end gap-2">
             <button
               type="button"
               className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium text-slate-200 hover:bg-surface-overlay"
               onClick={resetAndClose}
               disabled={submitting}
             >
-              Cancel
+              Close
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
-            >
-              {submitting ? 'Saving…' : 'Save'}
-            </button>
+            {tab === 'single' ? (
+              <button
+                type="submit"
+                form="single-vocab-form"
+                disabled={submitting}
+                className="min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+              >
+                {submitting ? 'Saving…' : 'Save'}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                form="bulk-vocab-form"
+                disabled={submitting}
+                className="min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
+              >
+                {submitting ? 'Importing…' : 'Import'}
+              </button>
+            )}
           </div>
-        </form>
+        </div>
       </div>
 
       <DuplicateVocabularyModal
         open={duplicateOpen}
         language={language}
-        duplicates={duplicates}
+        duplicates={modalDuplicates}
         confirming={submitting}
-        onCancel={() => setDuplicateOpen(false)}
+        title={
+          duplicateMode === 'bulk' && bulkContext
+            ? `Duplicate on line ${bulkContext.lineNumber}`
+            : 'Same foreign word exists'
+        }
+        description={
+          duplicateMode === 'bulk' && bulkContext ? (
+            <>
+              Foreign “<strong>{bulkContext.body.foreign}</strong>” already
+              exists. Skip this line or add anyway — import continues with the
+              next line.
+            </>
+          ) : undefined
+        }
+        cancelLabel={duplicateMode === 'bulk' ? 'Skip row' : 'Cancel'}
+        onCancel={handleDuplicateCancel}
         onAddAnyway={() => {
-          void handleAddAnyway()
+          if (duplicateMode === 'bulk') {
+            void handleBulkAddAnyway()
+          } else {
+            void handleSingleAddAnyway()
+          }
         }}
       />
     </>

@@ -1,4 +1,5 @@
 import type { LanguageDto, VocabularyDto } from '@ankimon/shared'
+import type { ReactNode } from 'react'
 import { DuplicateVocabularyRow } from './DuplicateVocabularyRow'
 
 type DuplicateVocabularyModalProps = {
@@ -6,6 +7,9 @@ type DuplicateVocabularyModalProps = {
   language: LanguageDto
   duplicates: VocabularyDto[]
   confirming?: boolean
+  title?: string
+  description?: ReactNode
+  cancelLabel?: string
   onCancel: () => void
   onAddAnyway: () => void
 }
@@ -15,6 +19,9 @@ export function DuplicateVocabularyModal({
   language,
   duplicates,
   confirming = false,
+  title = 'Same foreign word exists',
+  description,
+  cancelLabel = 'Cancel',
   onCancel,
   onAddAnyway,
 }: DuplicateVocabularyModalProps) {
@@ -40,11 +47,16 @@ export function DuplicateVocabularyModal({
           id="duplicate-vocab-title"
           className="text-lg font-semibold text-white"
         >
-          Same foreign word exists
+          {title}
         </h2>
         <p className="mt-2 text-sm text-slate-400">
-          This foreign form already appears in {language.name}. You can cancel
-          or add another entry anyway (e.g. different script, same reading).
+          {description ?? (
+            <>
+              This foreign form already appears in {language.name}. You can{' '}
+              {cancelLabel === 'Skip row' ? 'skip this row' : 'cancel'} or add
+              another entry anyway (e.g. different script, same reading).
+            </>
+          )}
         </p>
 
         <ul className="mt-4 flex max-h-48 flex-col gap-2 overflow-y-auto">
@@ -64,7 +76,7 @@ export function DuplicateVocabularyModal({
             onClick={onCancel}
             disabled={confirming}
           >
-            Cancel
+            {cancelLabel}
           </button>
           <button
             type="button"
