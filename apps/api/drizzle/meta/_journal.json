@@ -36,6 +36,20 @@
       "when": 1733097600000,
       "tag": "0004_script_scheduling",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1733184000000,
+      "tag": "0005_grammar_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1733270400000,
+      "tag": "0006_grammar_note_sort_order",
+      "breakpoints": true
     }
   ]
 }

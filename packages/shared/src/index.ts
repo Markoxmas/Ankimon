@@ -9,5 +9,6 @@ export * from "./scriptTrack";
 export * from "./scriptQueue";
 export * from "./scriptReviewSimulation";
 export * from "./vocabulary";
+export * from "./grammarNote";
 export * from "./vocabularyBulk";
 export * from "./vocabularyDisplayMode";

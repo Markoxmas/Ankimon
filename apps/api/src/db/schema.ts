@@ -50,5 +50,22 @@ export const vocabularyItems = pgTable("vocabulary_items", {
     .notNull(),
 });
 
+export const grammarNotes = pgTable("grammar_notes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  languageId: uuid("language_id")
+    .notNull()
+    .references(() => languages.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export type Language = typeof languages.$inferSelect;
 export type VocabularyItem = typeof vocabularyItems.$inferSelect;
+export type GrammarNote = typeof grammarNotes.$inferSelect;
