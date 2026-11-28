@@ -94,6 +94,7 @@ function printTable(rows: SweepResult[]) {
 }
 
 console.log("Ankimon parameter sweep (8000 words, 300 days, 75% recall)");
+console.log("Backlog throttle: due>100→10 new, due>150→5, due>200→0 (vs setting)");
 console.log("=========================================================");
 console.log("");
 

@@ -3,6 +3,7 @@ import {
   addCalendarDays,
   applyReviewResult,
   countNewWordsForDay,
+  effectiveMaxNewPerDay,
   totalDailyReviewCount,
 } from "./scheduling";
 
@@ -51,5 +52,14 @@ describe("scheduling", () => {
     expect(countNewWordsForDay(40, 20)).toBe(20);
     expect(countNewWordsForDay(5, 20)).toBe(5);
     expect(totalDailyReviewCount(5, 40, 20)).toBe(25);
+  });
+
+  it("throttles new words when due backlog is large", () => {
+    expect(effectiveMaxNewPerDay(80, 20)).toBe(20);
+    expect(effectiveMaxNewPerDay(101, 20)).toBe(10);
+    expect(effectiveMaxNewPerDay(151, 20)).toBe(5);
+    expect(effectiveMaxNewPerDay(201, 20)).toBe(0);
+    expect(totalDailyReviewCount(120, 500, 20)).toBe(130);
+    expect(totalDailyReviewCount(250, 500, 20)).toBe(250);
   });
 });

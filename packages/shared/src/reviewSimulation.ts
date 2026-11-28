@@ -3,6 +3,7 @@ import {
   addCalendarDays,
   applyReviewResult,
   countNewWordsForDay,
+  effectiveMaxNewPerDay,
   totalDailyReviewCount,
   type VocabularyScheduleState,
 } from "./scheduling";
@@ -43,7 +44,8 @@ export function pickDailyReviewCandidates(
     });
 
   const unreviewed = items.filter((item) => item.reviewDueOn === null);
-  const newCap = countNewWordsForDay(unreviewed.length, maxNewPerDay);
+  const effectiveMaxNew = effectiveMaxNewPerDay(due.length, maxNewPerDay);
+  const newCap = countNewWordsForDay(unreviewed.length, effectiveMaxNew);
   const newItems = orderNewItems(unreviewed).slice(0, newCap);
 
   return {

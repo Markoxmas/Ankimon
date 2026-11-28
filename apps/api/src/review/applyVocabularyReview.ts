@@ -1,6 +1,6 @@
 import {
+  DEFAULT_INTERVAL_EASE_FACTOR,
   applyReviewResult,
-  resolveLanguageReviewSettings,
   vocabularyScheduleDtoSchema,
 } from "@ankimon/shared";
 import { eq } from "drizzle-orm";
@@ -33,14 +33,13 @@ export async function applyVocabularyReview(
     return { ok: false as const, reason: "language_not_found" as const };
   }
 
-  const settings = resolveLanguageReviewSettings(language);
   const next = applyReviewResult(
     {
       intervalDays: row.intervalDays,
       reviewDueOn: formatReviewDueOn(row.reviewDueOn),
     },
     correct,
-    settings.intervalEaseFactor,
+    DEFAULT_INTERVAL_EASE_FACTOR,
     reviewedOn,
   );
 

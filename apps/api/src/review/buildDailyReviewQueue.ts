@@ -1,6 +1,7 @@
 import {
+  DEFAULT_MAX_NEW_PER_DAY,
   countNewWordsForDay,
-  resolveLanguageReviewSettings,
+  effectiveMaxNewPerDay,
   totalDailyReviewCount,
 } from "@ankimon/shared";
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
@@ -21,8 +22,6 @@ export async function buildDailyReviewQueue(
   if (!language) {
     return null;
   }
-
-  const reviewSettings = resolveLanguageReviewSettings(language);
 
   const dueRows = await db
     .select()
@@ -49,10 +48,12 @@ export async function buildDailyReviewQueue(
     );
 
   const unreviewedCount = unreviewedRow?.count ?? 0;
-  const newCount = countNewWordsForDay(
-    unreviewedCount,
-    reviewSettings.maxNewPerDay,
+  const dueCount = dueRows.length;
+  const effectiveMaxNew = effectiveMaxNewPerDay(
+    dueCount,
+    DEFAULT_MAX_NEW_PER_DAY,
   );
+  const newCount = countNewWordsForDay(unreviewedCount, effectiveMaxNew);
 
   const newRows =
     newCount > 0
@@ -69,7 +70,6 @@ export async function buildDailyReviewQueue(
           .limit(newCount)
       : [];
 
-  const dueCount = dueRows.length;
   const items = [
     ...dueRows.map((row) => toReviewQueueItem(row, "due")),
     ...newRows.map((row) => toReviewQueueItem(row, "new")),
@@ -83,7 +83,7 @@ export async function buildDailyReviewQueue(
     totalCount: totalDailyReviewCount(
       dueCount,
       unreviewedCount,
-      reviewSettings.maxNewPerDay,
+      DEFAULT_MAX_NEW_PER_DAY,
     ),
     items,
   };

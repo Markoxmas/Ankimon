@@ -48,6 +48,23 @@ export function applyReviewResult(
   };
 }
 
+/** When due backlog is large, cap how many new cards are introduced that day. */
+export function effectiveMaxNewPerDay(
+  dueCount: number,
+  configuredMaxNewPerDay: number,
+): number {
+  if (configuredMaxNewPerDay <= 0 || dueCount > 200) {
+    return 0;
+  }
+  if (dueCount > 150) {
+    return Math.min(configuredMaxNewPerDay, 5);
+  }
+  if (dueCount > 100) {
+    return Math.min(configuredMaxNewPerDay, 10);
+  }
+  return configuredMaxNewPerDay;
+}
+
 export function countNewWordsForDay(
   unreviewedCount: number,
   maxNewPerDay: number,
@@ -63,5 +80,6 @@ export function totalDailyReviewCount(
   unreviewedCount: number,
   maxNewPerDay: number,
 ): number {
-  return dueCount + countNewWordsForDay(unreviewedCount, maxNewPerDay);
+  const effectiveMax = effectiveMaxNewPerDay(dueCount, maxNewPerDay);
+  return dueCount + countNewWordsForDay(unreviewedCount, effectiveMax);
 }

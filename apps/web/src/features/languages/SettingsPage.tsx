@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { AddLanguageForm } from './AddLanguageForm'
-import { LanguageReviewSettings } from './LanguageReviewSettings'
 import { VocabularyDisplayModeSetting } from './VocabularyDisplayModeSetting'
 import { LanguageListItem } from './LanguageListItem'
 import {
@@ -96,7 +95,6 @@ export function SettingsPage() {
             {activeLanguage.usesNativeScript ? (
               <VocabularyDisplayModeSetting language={activeLanguage} />
             ) : null}
-            <LanguageReviewSettings language={activeLanguage} />
           </>
         ) : null}
       </div>

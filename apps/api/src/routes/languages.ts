@@ -19,8 +19,6 @@ function toLanguageDto(row: typeof languages.$inferSelect) {
     vocabularyDisplayMode: vocabularyDisplayModeSchema.parse(
       row.vocabularyDisplayMode,
     ),
-    maxNewPerDay: row.maxNewPerDay,
-    intervalEaseFactor: Number(row.intervalEaseFactor),
     createdAt: row.createdAt.toISOString(),
   });
 }
@@ -99,9 +97,6 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
       .set({
         vocabularyDisplayMode:
           parsed.data.vocabularyDisplayMode ?? existing.vocabularyDisplayMode,
-        maxNewPerDay: parsed.data.maxNewPerDay ?? existing.maxNewPerDay,
-        intervalEaseFactor:
-          parsed.data.intervalEaseFactor ?? existing.intervalEaseFactor,
       })
       .where(eq(languages.id, id))
       .returning();
