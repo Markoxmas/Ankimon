@@ -43,25 +43,40 @@ export function readDailyReviewStats(
   return readRaw(storageKey(languageId, date))
 }
 
-/** Set today's full queue size once (first session start). */
-export function ensureDailyReviewTarget(
+/** Align local stats with the server queue when a new session starts. */
+export function reconcileDailyReviewStatsForQueue(
   languageId: string,
   date: string,
   queueTotal: number,
-) {
-  if (queueTotal <= 0) {
-    return
-  }
+): DailyReviewStats {
   const key = storageKey(languageId, date)
-  const stats = readRaw(key)
-  if (stats.targetTotal !== null) {
-    return
+
+  if (queueTotal <= 0) {
+    return readRaw(key)
   }
-  const reviewedBefore = stats.reviewed
-  writeRaw(key, {
-    ...stats,
-    targetTotal: queueTotal + reviewedBefore,
-  })
+
+  const stats = readRaw(key)
+  const target = stats.targetTotal
+  const dayAlreadyFinished =
+    target !== null && stats.reviewed >= target
+  const countersBroken = target !== null && stats.reviewed > target
+
+  if (dayAlreadyFinished || countersBroken) {
+    const fresh = { correct: 0, reviewed: 0, targetTotal: queueTotal }
+    writeRaw(key, fresh)
+    return fresh
+  }
+
+  if (target === null) {
+    const next = {
+      ...stats,
+      targetTotal: queueTotal + stats.reviewed,
+    }
+    writeRaw(key, next)
+    return next
+  }
+
+  return stats
 }
 
 export function recordDailyReviewResult(

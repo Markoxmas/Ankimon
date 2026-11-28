@@ -1,12 +1,12 @@
 import type { LanguageDto, ReviewQueueItemDto } from '@ankimon/shared'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ReviewCompleteSummary } from './ReviewCompleteSummary'
 import { ReviewRatingButtons } from './ReviewRatingButtons'
 import {
   dailyRetentionTotals,
-  ensureDailyReviewTarget,
   readDailyReviewStats,
+  reconcileDailyReviewStatsForQueue,
   recordDailyReviewResult,
 } from './dailyReviewStats'
 import { getLocalReviewDate } from './getLocalReviewDate'
@@ -42,8 +42,13 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
     fullDayComplete: boolean
   } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [statsVersion, setStatsVersion] = useState(0)
+  const ratingInFlight = useRef(false)
 
-  const dayStats = readDailyReviewStats(languageId, reviewDate)
+  const dayStats = useMemo(
+    () => readDailyReviewStats(languageId, reviewDate),
+    [languageId, reviewDate, statsVersion],
+  )
   const dayTarget =
     dayStats.targetTotal ??
     dayStats.reviewed + (data?.totalCount ?? sessionTotal)
@@ -56,7 +61,12 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
       setSessionItems([])
       return
     }
-    ensureDailyReviewTarget(languageId, reviewDate, data.totalCount)
+    reconcileDailyReviewStatsForQueue(
+      languageId,
+      reviewDate,
+      data.totalCount,
+    )
+    setStatsVersion((value) => value + 1)
     const shuffled = shuffleReviewQueue(data.items)
     setSessionItems(shuffled)
     setSessionTotal(shuffled.length)
@@ -69,9 +79,10 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
   const current = sessionItems?.[index]
 
   async function rateCard(correct: boolean) {
-    if (!current) {
+    if (!current || ratingInFlight.current || submitState.isLoading) {
       return
     }
+    ratingInFlight.current = true
     setError(null)
     try {
       await submitReview({
@@ -86,6 +97,7 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
         reviewDate,
         correct,
       )
+      setStatsVersion((value) => value + 1)
       const totals = dailyRetentionTotals(updatedDay)
       const nextIndex = index + 1
 
@@ -106,6 +118,8 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
       setRevealed(false)
     } catch {
       setError('Could not save your answer. Try again.')
+    } finally {
+      ratingInFlight.current = false
     }
   }
 
@@ -149,7 +163,7 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
     return null
   }
 
-  const progressDone = dayStats.reviewed + index + 1
+  const progressDone = Math.min(dayStats.reviewed + 1, dayTarget)
 
   return (
     <>
