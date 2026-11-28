@@ -8,7 +8,9 @@ import { selectSelectedLanguageId } from './selectSelectedLanguageId'
 export function SyncSelectedLanguage() {
   const dispatch = useAppDispatch()
   const selectedId = useAppSelector(selectSelectedLanguageId)
-  const { data: languages } = useGetLanguagesQuery()
+  const { data: languages } = useGetLanguagesQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  })
 
   useEffect(() => {
     if (!languages || languages.length === 0) {

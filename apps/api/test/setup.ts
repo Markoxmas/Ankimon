@@ -1,6 +1,20 @@
-import "dotenv/config";
-import { beforeEach } from "vitest";
+import { beforeAll, beforeEach } from "vitest";
+import { runMigrations } from "../src/db/migrate.js";
 import { resetDb } from "./resetDb.js";
+
+process.env.DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  process.env.DATABASE_URL ??
+  "postgres://ankimon:ankimon@localhost:5432/ankimon_test";
+
+let migrationsReady: Promise<void> | null = null;
+
+beforeAll(async () => {
+  if (!migrationsReady) {
+    migrationsReady = runMigrations();
+  }
+  await migrationsReady;
+});
 
 beforeEach(async () => {
   await resetDb();

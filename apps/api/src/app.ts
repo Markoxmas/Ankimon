@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { APP_NAME } from "@ankimon/shared";
 import { checkDbConnection } from "./db.js";
 import { registerLanguageRoutes } from "./routes/languages.js";
+import { registerReviewRoutes } from "./routes/review.js";
 import { registerVocabularyRoutes } from "./routes/vocabulary.js";
 
 export async function buildServer(options?: { logger?: boolean }) {
@@ -31,6 +32,7 @@ export async function buildServer(options?: { logger?: boolean }) {
 
   await registerLanguageRoutes(app);
   await registerVocabularyRoutes(app);
+  await registerReviewRoutes(app);
 
   return app;
 }

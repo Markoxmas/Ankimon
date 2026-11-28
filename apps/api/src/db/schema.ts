@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   integer,
   pgTable,
   real,
@@ -39,6 +40,8 @@ export const vocabularyItems = pgTable("vocabulary_items", {
   foreignText: text("foreign_text").notNull(),
   nativeText: text("native_text").notNull(),
   sentence: text("sentence"),
+  intervalDays: integer("interval_days").notNull().default(0),
+  reviewDueOn: date("review_due_on", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

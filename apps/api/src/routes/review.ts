@@ -1,0 +1,64 @@
+import {
+  reviewQueueDtoSchema,
+  reviewQueueQuerySchema,
+  submitReviewBodySchema,
+} from "@ankimon/shared";
+import type { FastifyInstance } from "fastify";
+import { applyVocabularyReview } from "../review/applyVocabularyReview.js";
+import { buildDailyReviewQueue } from "../review/buildDailyReviewQueue.js";
+
+function todayUtcDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export async function registerReviewRoutes(app: FastifyInstance) {
+  app.get("/api/review/daily", async (request, reply) => {
+    const parsed = reviewQueueQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const reviewDate = parsed.data.date ?? todayUtcDate();
+    const queue = await buildDailyReviewQueue(
+      parsed.data.languageId,
+      reviewDate,
+    );
+
+    if (!queue) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    return reply.send(reviewQueueDtoSchema.parse(queue));
+  });
+
+  app.post("/api/review/:vocabularyId", async (request, reply) => {
+    const { vocabularyId } = request.params as { vocabularyId: string };
+    const parsed = submitReviewBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const reviewedOn = parsed.data.date ?? todayUtcDate();
+    const result = await applyVocabularyReview(
+      vocabularyId,
+      parsed.data.correct,
+      reviewedOn,
+    );
+
+    if (!result.ok) {
+      const status =
+        result.reason === "vocabulary_not_found" ? 404 : 404;
+      const message =
+        result.reason === "vocabulary_not_found"
+          ? "Vocabulary not found"
+          : "Language not found";
+      return reply.status(status).send({ error: message });
+    }
+
+    return reply.send(result.schedule);
+  });
+}

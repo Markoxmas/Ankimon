@@ -1,4 +1,3 @@
-import "dotenv/config";
 import {
   DEFAULT_INTERVAL_EASE_FACTOR,
   DEFAULT_MAX_NEW_PER_DAY,
@@ -9,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
+import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
 
