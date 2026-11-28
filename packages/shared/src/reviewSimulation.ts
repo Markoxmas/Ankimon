@@ -57,6 +57,13 @@ export function pickDailyReviewCandidates(
   };
 }
 
+export type ReviewScheduleDailyStat = {
+  date: string;
+  dueCount: number;
+  newCount: number;
+  totalCount: number;
+};
+
 export type ReviewScheduleSimulationResult = {
   daysRun: number;
   totalReviews: number;
@@ -64,6 +71,7 @@ export type ReviewScheduleSimulationResult = {
   correctnessRate: number;
   wordsStillNew: number;
   overdueOnLastDay: number;
+  dailyStats?: ReviewScheduleDailyStat[];
 };
 
 export type ReviewScheduleSimulationOptions = {
@@ -74,6 +82,8 @@ export type ReviewScheduleSimulationOptions = {
   correctProbability: number;
   startDate?: string;
   random?: () => number;
+  /** When true, returns per-day queue size (due + new cap) before reviews run. */
+  collectDailyStats?: boolean;
 };
 
 function createDeck(wordCount: number): SimVocabularyItem[] {
@@ -96,15 +106,25 @@ export function simulateReviewSchedule(
     correctProbability,
     startDate = "2026-01-01",
     random = Math.random,
+    collectDailyStats = false,
   } = options;
 
   const deck = createDeck(wordCount);
   let reviewDate = startDate;
   let totalReviews = 0;
   let correctReviews = 0;
+  const dailyStats: ReviewScheduleDailyStat[] = [];
 
   for (let day = 0; day < days; day += 1) {
     const queue = pickDailyReviewCandidates(deck, reviewDate, maxNewPerDay);
+    if (collectDailyStats) {
+      dailyStats.push({
+        date: reviewDate,
+        dueCount: queue.due.length,
+        newCount: queue.newItems.length,
+        totalCount: queue.totalCount,
+      });
+    }
     const toReview = [...queue.due, ...queue.newItems];
 
     for (const item of toReview) {
@@ -150,7 +170,38 @@ export function simulateReviewSchedule(
       totalReviews > 0 ? correctReviews / totalReviews : 0,
     wordsStillNew,
     overdueOnLastDay: lastQueue.due.length,
+    ...(collectDailyStats ? { dailyStats } : {}),
   };
+}
+
+export function summarizeDailyQueueStats(
+  dailyStats: ReviewScheduleDailyStat[],
+): {
+  maxTotal: number;
+  maxDay: ReviewScheduleDailyStat;
+  averageTotal: number;
+  medianTotal: number;
+  p90Total: number;
+} {
+  const totals = dailyStats.map((d) => d.totalCount).sort((a, b) => a - b);
+  const maxTotal = totals[totals.length - 1] ?? 0;
+  const maxDay =
+    dailyStats.find((d) => d.totalCount === maxTotal) ?? dailyStats[0];
+  const sum = totals.reduce((acc, n) => acc + n, 0);
+  const averageTotal = totals.length > 0 ? sum / totals.length : 0;
+  const medianTotal =
+    totals.length > 0
+      ? totals.length % 2 === 1
+        ? totals[(totals.length - 1) / 2]!
+        : (totals[totals.length / 2 - 1]! + totals[totals.length / 2]!) / 2
+      : 0;
+  const p90Index = Math.min(
+    totals.length - 1,
+    Math.ceil(totals.length * 0.9) - 1,
+  );
+  const p90Total = totals[p90Index] ?? 0;
+
+  return { maxTotal, maxDay, averageTotal, medianTotal, p90Total };
 }
 
 /** Mulberry32 PRNG for reproducible simulations. */

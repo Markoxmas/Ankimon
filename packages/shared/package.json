@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "echo \"@ankimon/shared: no build step yet\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim:load": "tsx scripts/simulate-deck-load.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"
