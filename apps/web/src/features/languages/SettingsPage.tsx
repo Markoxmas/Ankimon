@@ -38,7 +38,14 @@ export function SettingsPage() {
     }
     await deleteLanguage(pendingDelete.id).unwrap()
     if (pendingDelete.id === selectedLanguageId) {
-      dispatch(languageSelectionCleared())
+      const remaining = languages.filter(
+        (language) => language.id !== pendingDelete.id,
+      )
+      if (remaining.length > 0) {
+        dispatch(languageSelected(remaining[0].id))
+      } else {
+        dispatch(languageSelectionCleared())
+      }
     }
     setPendingDelete(null)
   }

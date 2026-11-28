@@ -69,7 +69,13 @@ export function VocabularyDetailPage() {
       return
     }
     const update = toUpdateBody(body)
+    const foreignChanged = body.foreign.trim() !== item.foreign.trim()
     setError(null)
+
+    if (!foreignChanged) {
+      await saveBody(update)
+      return
+    }
 
     try {
       const existing = await fetchDuplicates({
