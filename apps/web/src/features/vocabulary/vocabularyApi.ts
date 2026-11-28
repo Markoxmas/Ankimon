@@ -1,5 +1,6 @@
 import type {
   CreateVocabularyBody,
+  UpdateVocabularyBody,
   VocabularyDto,
   VocabularyListDto,
 } from '@ankimon/shared'
@@ -25,6 +26,10 @@ export const vocabularyApi = createApi({
             ]
           : [{ type: 'Vocabulary', id: `LIST-${languageId}` }],
     }),
+    getVocabularyItem: builder.query<VocabularyDto, string>({
+      query: (id) => `/vocabulary/${encodeURIComponent(id)}`,
+      providesTags: (_result, _error, id) => [{ type: 'Vocabulary', id }],
+    }),
     getVocabularyDuplicates: builder.query<
       VocabularyDto[],
       { languageId: string; foreign: string }
@@ -48,6 +53,23 @@ export const vocabularyApi = createApi({
         { type: 'Vocabulary', id: `LIST-${body.languageId}` },
       ],
     }),
+    updateVocabulary: builder.mutation<
+      VocabularyDto,
+      { id: string; body: UpdateVocabularyBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `/vocabulary/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (result, _error, { id }) =>
+        result
+          ? [
+              { type: 'Vocabulary', id },
+              { type: 'Vocabulary', id: `LIST-${result.languageId}` },
+            ]
+          : [{ type: 'Vocabulary', id }],
+    }),
     deleteVocabulary: builder.mutation<
       void,
       { id: string; languageId: string }
@@ -66,7 +88,9 @@ export const vocabularyApi = createApi({
 
 export const {
   useGetVocabularyQuery,
+  useGetVocabularyItemQuery,
   useLazyGetVocabularyDuplicatesQuery,
   useCreateVocabularyMutation,
+  useUpdateVocabularyMutation,
   useDeleteVocabularyMutation,
 } = vocabularyApi

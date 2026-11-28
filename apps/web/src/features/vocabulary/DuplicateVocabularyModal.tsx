@@ -10,6 +10,8 @@ type DuplicateVocabularyModalProps = {
   title?: string
   description?: ReactNode
   cancelLabel?: string
+  confirmLabel?: string
+  confirmingLabel?: string
   onCancel: () => void
   onAddAnyway: () => void
 }
@@ -22,9 +24,12 @@ export function DuplicateVocabularyModal({
   title = 'Same foreign word exists',
   description,
   cancelLabel = 'Cancel',
+  confirmLabel = 'Add anyway',
+  confirmingLabel,
   onCancel,
   onAddAnyway,
 }: DuplicateVocabularyModalProps) {
+  const busyLabel = confirmingLabel ?? confirmLabel.replace(/ anyway$/, 'ing…')
   if (!open) {
     return null
   }
@@ -84,7 +89,7 @@ export function DuplicateVocabularyModal({
             onClick={onAddAnyway}
             disabled={confirming}
           >
-            {confirming ? 'Adding…' : 'Add anyway'}
+            {confirming ? busyLabel : confirmLabel}
           </button>
         </div>
       </div>

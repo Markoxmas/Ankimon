@@ -2,25 +2,36 @@ import type { CreateVocabularyBody, LanguageDto } from '@ankimon/shared'
 import { getVocabularyFieldLabels } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
 
+export type SingleVocabularyFormValues = {
+  writing?: string
+  foreign: string
+  native: string
+  sentence?: string
+}
+
 const fieldClass =
   'min-h-11 w-full rounded-xl border border-border bg-surface-overlay px-4 text-base text-foreground placeholder:text-slate-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40'
 
 type SingleVocabularyFormProps = {
   language: LanguageDto
   disabled?: boolean
+  formId?: string
+  initialValues?: SingleVocabularyFormValues
   onSubmit: (body: CreateVocabularyBody) => void
 }
 
 export function SingleVocabularyForm({
   language,
   disabled,
+  formId = 'single-vocab-form',
+  initialValues,
   onSubmit,
 }: SingleVocabularyFormProps) {
   const labels = getVocabularyFieldLabels(language.usesNativeScript)
-  const [writing, setWriting] = useState('')
-  const [foreign, setForeign] = useState('')
-  const [native, setNative] = useState('')
-  const [sentence, setSentence] = useState('')
+  const [writing, setWriting] = useState(initialValues?.writing ?? '')
+  const [foreign, setForeign] = useState(initialValues?.foreign ?? '')
+  const [native, setNative] = useState(initialValues?.native ?? '')
+  const [sentence, setSentence] = useState(initialValues?.sentence ?? '')
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
@@ -49,7 +60,7 @@ export function SingleVocabularyForm({
 
   return (
     <form
-      id="single-vocab-form"
+      id={formId}
       className="flex flex-col gap-3"
       onSubmit={handleSubmit}
     >

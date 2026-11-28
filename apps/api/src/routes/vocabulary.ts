@@ -1,5 +1,6 @@
 import {
   createVocabularyBodySchema,
+  updateVocabularyBodySchema,
   vocabularyDuplicatesQuerySchema,
   vocabularyItemSchema,
   vocabularyListSchema,
@@ -74,6 +75,22 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
     );
   });
 
+  app.get("/api/vocabulary/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const [row] = await db
+      .select()
+      .from(vocabularyItems)
+      .where(eq(vocabularyItems.id, id))
+      .limit(1);
+
+    if (!row) {
+      return reply.status(404).send({ error: "Vocabulary not found" });
+    }
+
+    return reply.send(toVocabularyDto(row));
+  });
+
   app.post("/api/vocabulary", async (request, reply) => {
     const parsed = createVocabularyBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -109,6 +126,54 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
       .returning();
 
     return reply.status(201).send(toVocabularyDto(row));
+  });
+
+  app.patch("/api/vocabulary/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const parsed = updateVocabularyBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(vocabularyItems)
+      .where(eq(vocabularyItems.id, id))
+      .limit(1);
+
+    if (!existing) {
+      return reply.status(404).send({ error: "Vocabulary not found" });
+    }
+
+    const [language] = await db
+      .select()
+      .from(languages)
+      .where(eq(languages.id, existing.languageId))
+      .limit(1);
+
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    const writing =
+      language.usesNativeScript && parsed.data.writing
+        ? parsed.data.writing
+        : null;
+
+    const [row] = await db
+      .update(vocabularyItems)
+      .set({
+        writing,
+        foreignText: parsed.data.foreign,
+        nativeText: parsed.data.native,
+        sentence: parsed.data.sentence ?? null,
+      })
+      .where(eq(vocabularyItems.id, id))
+      .returning();
+
+    return reply.send(toVocabularyDto(row));
   });
 
   app.delete("/api/vocabulary/:id", async (request, reply) => {

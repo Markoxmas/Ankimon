@@ -22,6 +22,12 @@ export const createVocabularyBodySchema = z.object({
 
 export type CreateVocabularyBody = z.infer<typeof createVocabularyBodySchema>;
 
+export const updateVocabularyBodySchema = createVocabularyBodySchema.omit({
+  languageId: true,
+});
+
+export type UpdateVocabularyBody = z.infer<typeof updateVocabularyBodySchema>;
+
 export const vocabularyListSchema = z.object({
   items: z.array(vocabularyItemSchema),
 });
