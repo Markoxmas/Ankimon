@@ -1,9 +1,7 @@
 import type {
   AuthSessionResponse,
-  RequestOtpBody,
-  RequestOtpResponse,
-  VerifyOtpBody,
-  VerifyOtpResponse,
+  LoginBody,
+  LoginResponse,
 } from '@ankimon/shared'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { apiBaseQuery } from '../../app/apiBaseQuery'
@@ -17,16 +15,9 @@ export const authApi = createApi({
       query: () => '/auth/session',
       providesTags: ['AuthSession'],
     }),
-    requestOtp: builder.mutation<RequestOtpResponse, RequestOtpBody>({
+    login: builder.mutation<LoginResponse, LoginBody>({
       query: (body) => ({
-        url: '/auth/request-otp',
-        method: 'POST',
-        body,
-      }),
-    }),
-    verifyOtp: builder.mutation<VerifyOtpResponse, VerifyOtpBody>({
-      query: (body) => ({
-        url: '/auth/verify-otp',
+        url: '/auth/login',
         method: 'POST',
         body,
       }),
@@ -44,7 +35,6 @@ export const authApi = createApi({
 
 export const {
   useGetSessionQuery,
-  useRequestOtpMutation,
-  useVerifyOtpMutation,
+  useLoginMutation,
   useLogoutMutation,
 } = authApi

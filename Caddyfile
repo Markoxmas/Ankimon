@@ -1,0 +1,18 @@
+# Set ANKIMON_DOMAIN to your hostname (e.g. ankimon.example.com) for automatic HTTPS.
+# For a quick HTTP-only test on a VPS IP, use ANKIMON_DOMAIN=:80
+
+# Optional: set ACME_EMAIL in .env for Let's Encrypt expiry notices.
+
+{$ANKIMON_DOMAIN} {
+	encode gzip zstd
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

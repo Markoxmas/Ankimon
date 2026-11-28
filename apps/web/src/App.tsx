@@ -7,8 +7,7 @@ import { AppShell } from './layout/AppShell'
 import { GrammarDetailPage } from './pages/GrammarDetailPage'
 import { GrammarPage } from './pages/GrammarPage'
 import { HomePage } from './pages/HomePage'
-import { LoginEmailPage } from './pages/LoginEmailPage'
-import { LoginOtpPage } from './pages/LoginOtpPage'
+import { LoginPage } from './pages/LoginPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { ScriptReviewPage } from './pages/ScriptReviewPage'
 import { ScriptStudyPage } from './pages/ScriptStudyPage'
@@ -16,8 +15,7 @@ import { ScriptStudyPage } from './pages/ScriptStudyPage'
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginEmailPage />} />
-      <Route path="/login/code" element={<LoginOtpPage />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />

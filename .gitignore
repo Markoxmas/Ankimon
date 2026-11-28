@@ -5,3 +5,4 @@ dist
 *.log
 .DS_Store
 pgdata
+apps/api/scripts/create-user.ts

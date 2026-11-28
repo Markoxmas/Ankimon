@@ -66,20 +66,19 @@ export const grammarNotes = pgTable("grammar_notes", {
     .notNull(),
 });
 
-export const authOtpChallenges = pgTable("auth_otp_challenges", {
+export const authUsers = pgTable("auth_users", {
   id: uuid("id").defaultRandom().primaryKey(),
-  emailNormalized: text("email_normalized").notNull(),
-  codeHash: text("code_hash").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
 
-export const authOtpRateLimits = pgTable("auth_otp_rate_limits", {
+export const authLoginLockouts = pgTable("auth_login_lockouts", {
   clientKey: text("client_key").primaryKey(),
-  requestCount: integer("request_count").notNull().default(0),
-  nextResendAt: timestamp("next_resend_at", { withTimezone: true })
+  failedAttempts: integer("failed_attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });

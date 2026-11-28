@@ -1,24 +1,39 @@
+import { normalizeAuthUsername } from "@ankimon/shared";
 import type { FastifyInstance, InjectOptions } from "fastify";
+import { eq } from "drizzle-orm";
+import { hashPassword } from "../src/auth/password.js";
+import { db } from "../src/db/drizzle.js";
+import { authLoginLockouts, authUsers } from "../src/db/schema.js";
 
-export const TEST_OWNER_EMAIL = "test@owner.example";
-export const TEST_OTP_CODE = "12345678";
+export const TEST_USERNAME = "testuser";
+export const TEST_PASSWORD = "testpass12";
 
-export async function loginTestOwner(app: FastifyInstance): Promise<string> {
-  const request = await app.inject({
-    method: "POST",
-    url: "/api/auth/request-otp",
-    payload: { email: TEST_OWNER_EMAIL },
-  });
-  expectRequestOk(request.statusCode, request.body);
-  const { challengeId } = JSON.parse(request.body) as { challengeId: string };
+export async function ensureTestAuthUser(): Promise<void> {
+  const username = normalizeAuthUsername(TEST_USERNAME);
+  const existing = await db
+    .select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.username, username))
+    .limit(1);
+
+  if (existing[0]) {
+    return;
+  }
+
+  const passwordHash = await hashPassword(TEST_PASSWORD);
+  await db.insert(authUsers).values({ username, passwordHash });
+}
+
+export async function loginTestUser(app: FastifyInstance): Promise<string> {
+  await ensureTestAuthUser();
+  await db.delete(authLoginLockouts);
 
   const verify = await app.inject({
     method: "POST",
-    url: "/api/auth/verify-otp",
+    url: "/api/auth/login",
     payload: {
-      email: TEST_OWNER_EMAIL,
-      code: TEST_OTP_CODE,
-      challengeId,
+      username: TEST_USERNAME,
+      password: TEST_PASSWORD,
     },
   });
   expectRequestOk(verify.statusCode, verify.body);
@@ -34,6 +49,9 @@ export async function loginTestOwner(app: FastifyInstance): Promise<string> {
   }
   return match[1];
 }
+
+/** @deprecated Use {@link loginTestUser} */
+export const loginTestOwner = loginTestUser;
 
 function expectRequestOk(statusCode: number, body: string) {
   if (statusCode < 200 || statusCode >= 300) {
@@ -56,12 +74,4 @@ export function withSessionCookie(
       cookie: merged,
     },
   };
-}
-
-export async function injectAuthed(
-  app: FastifyInstance,
-  sessionToken: string,
-  options: InjectOptions,
-) {
-  return app.inject(withSessionCookie(sessionToken, options));
 }

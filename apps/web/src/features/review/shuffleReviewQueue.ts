@@ -1,5 +1,3 @@
-import type { ReviewQueueItemDto } from '@ankimon/shared'
-
 export function shuffleReviewQueue<T>(items: T[]): T[] {
   const copy = [...items]
   for (let i = copy.length - 1; i > 0; i -= 1) {

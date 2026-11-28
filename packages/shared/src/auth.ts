@@ -1,48 +1,38 @@
 import { z } from "zod";
 
-export const AUTH_OTP_LENGTH = 8;
-export const AUTH_OTP_TTL_MS = 15 * 60 * 1000;
 export const AUTH_SESSION_MAX_DAYS = 30;
 export const AUTH_SESSION_IDLE_DAYS = 3;
-export const AUTH_OTP_INITIAL_RESEND_DELAY_MS = 30_000;
+export const AUTH_LOGIN_FREE_ATTEMPTS = 3;
+export const AUTH_LOGIN_INITIAL_LOCKOUT_MS = 30_000;
+export const AUTH_LOGIN_MAX_LOCKOUT_MS = 16 * 60 * 1000;
 
-const emailSchema = z
+const usernameSchema = z
   .string()
   .trim()
-  .min(1, "Email is required")
-  .email("Enter a valid email address");
+  .min(1, "Username is required")
+  .max(64, "Username is too long");
 
-export const requestOtpBodySchema = z.object({
-  email: emailSchema,
+const passwordSchema = z.string().min(1, "Password is required");
+
+export const loginBodySchema = z.object({
+  username: usernameSchema,
+  password: passwordSchema,
 });
 
-export const verifyOtpBodySchema = z.object({
-  email: emailSchema,
-  code: z
-    .string()
-    .trim()
-    .regex(
-      new RegExp(`^\\d{${AUTH_OTP_LENGTH}}$`),
-      `Enter the ${AUTH_OTP_LENGTH}-digit code`,
-    ),
-  challengeId: z.string().uuid(),
-});
+export type LoginBody = z.infer<typeof loginBodySchema>;
 
-export type RequestOtpBody = z.infer<typeof requestOtpBodySchema>;
-export type VerifyOtpBody = z.infer<typeof verifyOtpBodySchema>;
-
-export const requestOtpResponseSchema = z.object({
-  challengeId: z.string().uuid(),
-  resendAvailableAt: z.string().datetime(),
-});
-
-export type RequestOtpResponse = z.infer<typeof requestOtpResponseSchema>;
-
-export const verifyOtpResponseSchema = z.object({
+export const loginResponseSchema = z.object({
   authenticated: z.literal(true),
 });
 
-export type VerifyOtpResponse = z.infer<typeof verifyOtpResponseSchema>;
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
+
+export const loginRejectedResponseSchema = z.object({
+  error: z.enum(["invalid_credentials", "locked"]),
+  retryAvailableAt: z.string().datetime().optional(),
+});
+
+export type LoginRejectedResponse = z.infer<typeof loginRejectedResponseSchema>;
 
 export const authSessionResponseSchema = z.object({
   authenticated: z.boolean(),
@@ -50,14 +40,27 @@ export const authSessionResponseSchema = z.object({
 
 export type AuthSessionResponse = z.infer<typeof authSessionResponseSchema>;
 
-export function normalizeAuthEmail(email: string): string {
-  return email.trim().toLowerCase();
+export function normalizeAuthUsername(username: string): string {
+  return username.trim().toLowerCase();
 }
 
-/** Delay before the next OTP request after N prior successful requests (1 = wait 30s). */
-export function otpResendDelayMs(completedRequestCount: number): number {
-  if (completedRequestCount <= 0) return 0;
-  return AUTH_OTP_INITIAL_RESEND_DELAY_MS * 2 ** (completedRequestCount - 1);
+/**
+ * After {@link AUTH_LOGIN_FREE_ATTEMPTS} failures, lockout index 0 = 30s,
+ * then doubles each further failure, capped at 16 minutes.
+ */
+export function isLoginTimeLocked(
+  failedAttempts: number,
+  nextAttemptAt: Date,
+  now: Date,
+): boolean {
+  if (failedAttempts < AUTH_LOGIN_FREE_ATTEMPTS) return false;
+  return now.getTime() < nextAttemptAt.getTime();
+}
+
+export function loginLockoutDelayMs(lockoutIndex: number): number {
+  if (lockoutIndex < 0) return 0;
+  const delay = AUTH_LOGIN_INITIAL_LOCKOUT_MS * 2 ** lockoutIndex;
+  return Math.min(delay, AUTH_LOGIN_MAX_LOCKOUT_MS);
 }
 
 export function isSessionActive(

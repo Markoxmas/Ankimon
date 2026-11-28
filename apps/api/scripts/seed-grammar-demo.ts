@@ -3,7 +3,10 @@
  * Run: cd apps/api && ./node_modules/.bin/tsx scripts/seed-grammar-demo.ts
  */
 import "dotenv/config";
+import { assertDevOnlySeed } from "./assertDevOnlySeed.js";
 import { eq } from "drizzle-orm";
+
+assertDevOnlySeed();
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { grammarNotes, languages } from "../src/db/schema.js";
