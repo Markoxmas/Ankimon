@@ -7,9 +7,14 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "echo \"@ankimon/shared: no build step yet\""
+    "build": "echo \"@ankimon/shared: no build step yet\"",
+    "test": "vitest run"
   },
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
   }
 }

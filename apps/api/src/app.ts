@@ -1,0 +1,36 @@
+import cors from "@fastify/cors";
+import Fastify from "fastify";
+import { APP_NAME } from "@ankimon/shared";
+import { checkDbConnection } from "./db.js";
+import { registerLanguageRoutes } from "./routes/languages.js";
+import { registerVocabularyRoutes } from "./routes/vocabulary.js";
+
+export async function buildServer(options?: { logger?: boolean }) {
+  const app = Fastify({ logger: options?.logger ?? false });
+
+  await app.register(cors, {
+    origin: true,
+    credentials: true,
+  });
+
+  app.get("/api/hello", async () => ({
+    message: `Hello from ${APP_NAME} API`,
+  }));
+
+  app.get("/api/health", async () => ({
+    status: "ok",
+  }));
+
+  app.get("/api/health/db", async () => {
+    const database = await checkDbConnection();
+    return {
+      status: database ? "ok" : "error",
+      database,
+    };
+  });
+
+  await registerLanguageRoutes(app);
+  await registerVocabularyRoutes(app);
+
+  return app;
+}

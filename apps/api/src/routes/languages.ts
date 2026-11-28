@@ -8,6 +8,7 @@ import {
 import { asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { db } from "../db/drizzle.js";
+import { getPgErrorCode } from "../pgErrors.js";
 import { languages } from "../db/schema.js";
 
 function toLanguageDto(row: typeof languages.$inferSelect) {
@@ -55,10 +56,7 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
 
       return reply.status(201).send(toLanguageDto(row));
     } catch (err: unknown) {
-      const pgCode =
-        err && typeof err === "object" && "code" in err
-          ? String((err as { code: string }).code)
-          : null;
+      const pgCode = getPgErrorCode(err);
       if (pgCode === "23505") {
         return reply.status(409).send({ error: "Language already exists" });
       }
