@@ -15,6 +15,13 @@
       "when": 1732838400000,
       "tag": "0001_vocabulary",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1732924800000,
+      "tag": "0002_language_review_settings",
+      "breakpoints": true
     }
   ]
 }

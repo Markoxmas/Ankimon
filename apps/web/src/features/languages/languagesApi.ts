@@ -4,6 +4,7 @@ import type {
   LanguageListDto,
   UpdateLanguageBody,
 } from '@ankimon/shared'
+import { resolveLanguageReviewSettings } from '@ankimon/shared'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 
 export const languagesApi = createApi({
@@ -13,7 +14,11 @@ export const languagesApi = createApi({
   endpoints: (builder) => ({
     getLanguages: builder.query<LanguageDto[], void>({
       query: () => '/languages',
-      transformResponse: (response: LanguageListDto) => response.items,
+      transformResponse: (response: LanguageListDto) =>
+        response.items.map((item) => ({
+          ...item,
+          ...resolveLanguageReviewSettings(item),
+        })),
       providesTags: (result) =>
         result
           ? [
@@ -29,6 +34,10 @@ export const languagesApi = createApi({
         body,
       }),
       invalidatesTags: [{ type: 'Language', id: 'LIST' }],
+      transformResponse: (item: LanguageDto) => ({
+        ...item,
+        ...resolveLanguageReviewSettings(item),
+      }),
     }),
     updateLanguage: builder.mutation<
       LanguageDto,
@@ -38,6 +47,10 @@ export const languagesApi = createApi({
         url: `/languages/${id}`,
         method: 'PATCH',
         body,
+      }),
+      transformResponse: (item: LanguageDto) => ({
+        ...item,
+        ...resolveLanguageReviewSettings(item),
       }),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {

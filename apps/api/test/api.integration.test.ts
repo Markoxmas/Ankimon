@@ -1,5 +1,7 @@
 import "dotenv/config";
 import {
+  DEFAULT_INTERVAL_EASE_FACTOR,
+  DEFAULT_MAX_NEW_PER_DAY,
   createLanguageBodySchema,
   parseBulkVocabularyText,
 } from "@ankimon/shared";
@@ -84,6 +86,29 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       });
       expect(good.statusCode).toBe(200);
       expect(good.json().vocabularyDisplayMode).toBe("reading");
+    });
+
+    it("defaults and updates per-language review settings", async () => {
+      const languageId = await createLanguage("Norwegian");
+
+      const got = await app.inject({
+        method: "GET",
+        url: "/api/languages",
+      });
+      const created = got
+        .json()
+        .items.find((item: { id: string }) => item.id === languageId);
+      expect(created.maxNewPerDay).toBe(DEFAULT_MAX_NEW_PER_DAY);
+      expect(created.intervalEaseFactor).toBe(DEFAULT_INTERVAL_EASE_FACTOR);
+
+      const patched = await app.inject({
+        method: "PATCH",
+        url: `/api/languages/${languageId}`,
+        payload: { maxNewPerDay: 15, intervalEaseFactor: 2.2 },
+      });
+      expect(patched.statusCode).toBe(200);
+      expect(patched.json().maxNewPerDay).toBe(15);
+      expect(patched.json().intervalEaseFactor).toBe(2.2);
     });
   });
 

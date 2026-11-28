@@ -19,6 +19,8 @@ function toLanguageDto(row: typeof languages.$inferSelect) {
     vocabularyDisplayMode: vocabularyDisplayModeSchema.parse(
       row.vocabularyDisplayMode,
     ),
+    maxNewPerDay: row.maxNewPerDay,
+    intervalEaseFactor: Number(row.intervalEaseFactor),
     createdAt: row.createdAt.toISOString(),
   });
 }
@@ -83,7 +85,10 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: "Language not found" });
     }
 
-    if (!existing.usesNativeScript && parsed.data.vocabularyDisplayMode) {
+    if (
+      parsed.data.vocabularyDisplayMode !== undefined &&
+      !existing.usesNativeScript
+    ) {
       return reply.status(400).send({
         error: "Display mode only applies to script languages",
       });
@@ -94,6 +99,9 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
       .set({
         vocabularyDisplayMode:
           parsed.data.vocabularyDisplayMode ?? existing.vocabularyDisplayMode,
+        maxNewPerDay: parsed.data.maxNewPerDay ?? existing.maxNewPerDay,
+        intervalEaseFactor:
+          parsed.data.intervalEaseFactor ?? existing.intervalEaseFactor,
       })
       .where(eq(languages.id, id))
       .returning();

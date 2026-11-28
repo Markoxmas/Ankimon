@@ -1,4 +1,16 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  integer,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import {
+  DEFAULT_INTERVAL_EASE_FACTOR,
+  DEFAULT_MAX_NEW_PER_DAY,
+} from "@ankimon/shared";
 
 export const languages = pgTable("languages", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -7,6 +19,12 @@ export const languages = pgTable("languages", {
   vocabularyDisplayMode: text("vocabulary_display_mode")
     .notNull()
     .default("script"),
+  maxNewPerDay: integer("max_new_per_day")
+    .notNull()
+    .default(DEFAULT_MAX_NEW_PER_DAY),
+  intervalEaseFactor: real("interval_ease_factor")
+    .notNull()
+    .default(DEFAULT_INTERVAL_EASE_FACTOR),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
