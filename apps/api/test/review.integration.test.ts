@@ -1,7 +1,9 @@
-import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance, InjectOptions } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
+import { bindAuthedInject } from "./authedInject.js";
+import { loginTestOwner } from "./authSession.js";
 import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
@@ -11,9 +13,15 @@ const LATER = "2026-03-10";
 
 describe.skipIf(!dbAvailable)("Review scheduling", () => {
   let app: FastifyInstance;
+  let inject: (options: InjectOptions) => ReturnType<FastifyInstance["inject"]>;
 
   beforeAll(async () => {
     app = await buildServer();
+  });
+
+  beforeEach(async () => {
+    const token = await loginTestOwner(app);
+    inject = bindAuthedInject(app, token);
   });
 
   afterAll(async () => {
@@ -21,7 +29,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
   });
 
   async function createLanguage(name: string) {
-    const res = await app.inject({
+    const res = await inject({
       method: "POST",
       url: "/api/languages",
       payload: { name },
@@ -31,7 +39,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
   }
 
   async function addWord(languageId: string, foreign: string) {
-    const res = await app.inject({
+    const res = await inject({
       method: "POST",
       url: "/api/vocabulary",
       payload: { languageId, foreign, native: `n-${foreign}` },
@@ -47,7 +55,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
       ids.push(await addWord(languageId, `w${i}`));
     }
 
-    const queue = await app.inject({
+    const queue = await inject({
       method: "GET",
       url: `/api/review/daily?languageId=${languageId}&date=${REVIEW_DAY}`,
     });
@@ -58,13 +66,13 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     expect(body.totalCount).toBe(20);
     expect(body.items).toHaveLength(20);
 
-    await app.inject({
+    await inject({
       method: "POST",
       url: `/api/review/${ids[0]}`,
       payload: { correct: true, date: REVIEW_DAY },
     });
 
-    const failReview = await app.inject({
+    const failReview = await inject({
       method: "POST",
       url: `/api/review/${ids[1]}`,
       payload: { correct: false, date: REVIEW_DAY },
@@ -72,7 +80,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     expect(failReview.json().intervalDays).toBe(1);
     expect(failReview.json().reviewDueOn).toBe(NEXT_DAY);
 
-    const successReview = await app.inject({
+    const successReview = await inject({
       method: "POST",
       url: `/api/review/${ids[2]}`,
       payload: { correct: true, date: REVIEW_DAY },
@@ -80,7 +88,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     expect(successReview.json().intervalDays).toBe(3);
     expect(successReview.json().reviewDueOn).toBe("2026-03-04");
 
-    const nextDayQueue = await app.inject({
+    const nextDayQueue = await inject({
       method: "GET",
       url: `/api/review/daily?languageId=${languageId}&date=${NEXT_DAY}`,
     });
@@ -89,14 +97,14 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     expect(nextBody.newCount).toBe(20);
     expect(nextBody.totalCount).toBe(21);
 
-    const overdue = await app.inject({
+    const overdue = await inject({
       method: "POST",
       url: `/api/review/${ids[3]}`,
       payload: { correct: true, date: REVIEW_DAY },
     });
     expect(overdue.json().reviewDueOn).toBe("2026-03-04");
 
-    const backlogQueue = await app.inject({
+    const backlogQueue = await inject({
       method: "GET",
       url: `/api/review/daily?languageId=${languageId}&date=${LATER}`,
     });

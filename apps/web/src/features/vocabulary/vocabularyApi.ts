@@ -4,11 +4,12 @@ import type {
   VocabularyDto,
   VocabularyListDto,
 } from '@ankimon/shared'
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { apiBaseQuery } from '../../app/apiBaseQuery'
 
 export const vocabularyApi = createApi({
   reducerPath: 'vocabularyApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
+  baseQuery: apiBaseQuery,
   tagTypes: ['Vocabulary'],
   endpoints: (builder) => ({
     getVocabulary: builder.query<VocabularyDto[], string>({

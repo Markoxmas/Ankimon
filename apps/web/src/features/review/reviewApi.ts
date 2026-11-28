@@ -5,7 +5,8 @@ import type {
   ScriptStudyQueueDto,
   VocabularyScheduleDto,
 } from '@ankimon/shared'
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { apiBaseQuery } from '../../app/apiBaseQuery'
 import { getLocalReviewDate } from './getLocalReviewDate'
 
 type DailyReviewArgs = {
@@ -15,7 +16,7 @@ type DailyReviewArgs = {
 
 export const reviewApi = createApi({
   reducerPath: 'reviewApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
+  baseQuery: apiBaseQuery,
   tagTypes: ['ReviewQueue', 'ScriptStudyQueue', 'ScriptReviewQueue'],
   endpoints: (builder) => ({
     getDailyReviewQueue: builder.query<ReviewQueueDto, DailyReviewArgs>({

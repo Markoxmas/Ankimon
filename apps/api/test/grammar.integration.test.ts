@@ -1,14 +1,22 @@
-import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance, InjectOptions } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
+import { bindAuthedInject } from "./authedInject.js";
+import { loginTestOwner } from "./authSession.js";
 const dbAvailable = await checkDbConnection();
 
 describe.skipIf(!dbAvailable)("Grammar notes", () => {
   let app: FastifyInstance;
+  let inject: (options: InjectOptions) => ReturnType<FastifyInstance["inject"]>;
 
   beforeAll(async () => {
     app = await buildServer();
+  });
+
+  beforeEach(async () => {
+    const token = await loginTestOwner(app);
+    inject = bindAuthedInject(app, token);
   });
 
   afterAll(async () => {
@@ -16,7 +24,7 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
   });
 
   async function createLanguage(name: string) {
-    const res = await app.inject({
+    const res = await inject({
       method: "POST",
       url: "/api/languages",
       payload: { name },
@@ -28,7 +36,7 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
   it("creates, reads, updates, and deletes grammar notes", async () => {
     const languageId = await createLanguage("GrammarLang");
 
-    const created = await app.inject({
+    const created = await inject({
       method: "POST",
       url: "/api/grammar-notes",
       payload: {
@@ -40,26 +48,26 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
     expect(created.statusCode).toBe(201);
     const noteId = created.json().id as string;
 
-    const list = await app.inject({
+    const list = await inject({
       method: "GET",
       url: `/api/grammar-notes?languageId=${languageId}`,
     });
     expect(list.json().items).toHaveLength(1);
 
-    const got = await app.inject({
+    const got = await inject({
       method: "GET",
       url: `/api/grammar-notes/${noteId}`,
     });
     expect(got.json().title).toBe("Te form");
 
-    const patched = await app.inject({
+    const patched = await inject({
       method: "PATCH",
       url: `/api/grammar-notes/${noteId}`,
       payload: { body: "Updated content" },
     });
     expect(patched.json().body).toBe("Updated content");
 
-    const deleted = await app.inject({
+    const deleted = await inject({
       method: "DELETE",
       url: `/api/grammar-notes/${noteId}`,
     });
@@ -69,12 +77,12 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
   it("puts new notes on top and reorders", async () => {
     const languageId = await createLanguage("GrammarOrderLang");
 
-    const first = await app.inject({
+    const first = await inject({
       method: "POST",
       url: "/api/grammar-notes",
       payload: { languageId, title: "First", body: "1" },
     });
-    const second = await app.inject({
+    const second = await inject({
       method: "POST",
       url: "/api/grammar-notes",
       payload: { languageId, title: "Second", body: "2" },
@@ -82,7 +90,7 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
     const firstId = first.json().id as string;
     const secondId = second.json().id as string;
 
-    const list = await app.inject({
+    const list = await inject({
       method: "GET",
       url: `/api/grammar-notes?languageId=${languageId}`,
     });
@@ -91,7 +99,7 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
       "First",
     ]);
 
-    const reordered = await app.inject({
+    const reordered = await inject({
       method: "PATCH",
       url: "/api/grammar-notes/reorder",
       payload: { languageId, orderedIds: [firstId, secondId] },
@@ -101,13 +109,13 @@ describe.skipIf(!dbAvailable)("Grammar notes", () => {
       reordered.json().items.map((i: { id: string }) => i.id),
     ).toEqual([firstId, secondId]);
 
-    await app.inject({
+    await inject({
       method: "PATCH",
       url: `/api/grammar-notes/${secondId}`,
       payload: { title: "Second renamed" },
     });
 
-    const afterEdit = await app.inject({
+    const afterEdit = await inject({
       method: "GET",
       url: `/api/grammar-notes?languageId=${languageId}`,
     });

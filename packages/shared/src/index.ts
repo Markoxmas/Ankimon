@@ -12,3 +12,4 @@ export * from "./vocabulary";
 export * from "./grammarNote";
 export * from "./vocabularyBulk";
 export * from "./vocabularyDisplayMode";
+export * from "./auth";

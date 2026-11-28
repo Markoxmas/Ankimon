@@ -4,11 +4,12 @@ import type {
   LanguageListDto,
   UpdateLanguageBody,
 } from '@ankimon/shared'
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { apiBaseQuery } from '../../app/apiBaseQuery'
 
 export const languagesApi = createApi({
   reducerPath: 'languagesApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
+  baseQuery: apiBaseQuery,
   tagTypes: ['Language'],
   endpoints: (builder) => ({
     getLanguages: builder.query<LanguageDto[], void>({

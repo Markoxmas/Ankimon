@@ -5,11 +5,12 @@ import type {
   ReorderGrammarNotesBody,
   UpdateGrammarNoteBody,
 } from '@ankimon/shared'
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { apiBaseQuery } from '../../app/apiBaseQuery'
 
 export const grammarApi = createApi({
   reducerPath: 'grammarApi',
-  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
+  baseQuery: apiBaseQuery,
   tagTypes: ['GrammarNote'],
   endpoints: (builder) => ({
     getGrammarNotes: builder.query<GrammarNoteDto[], string>({

@@ -1,16 +1,24 @@
-import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance, InjectOptions } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
+import { bindAuthedInject } from "./authedInject.js";
+import { loginTestOwner } from "./authSession.js";
 import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
 
 describe.skipIf(!dbAvailable)("Script track", () => {
   let app: FastifyInstance;
+  let inject: (options: InjectOptions) => ReturnType<FastifyInstance["inject"]>;
 
   beforeAll(async () => {
     app = await buildServer();
+  });
+
+  beforeEach(async () => {
+    const token = await loginTestOwner(app);
+    inject = bindAuthedInject(app, token);
   });
 
   afterAll(async () => {
@@ -18,7 +26,7 @@ describe.skipIf(!dbAvailable)("Script track", () => {
   });
 
   async function createScriptLanguage(name: string) {
-    const res = await app.inject({
+    const res = await inject({
       method: "POST",
       url: "/api/languages",
       payload: { name, usesNativeScript: true },
@@ -38,7 +46,7 @@ describe.skipIf(!dbAvailable)("Script track", () => {
     ];
 
     for (const step of sequence) {
-      const queue = await app.inject({
+      const queue = await inject({
         method: "GET",
         url: `/api/review/daily?languageId=${languageId}&date=${step.date}`,
       });
@@ -46,7 +54,7 @@ describe.skipIf(!dbAvailable)("Script track", () => {
         true,
       );
 
-      const reviewed = await app.inject({
+      const reviewed = await inject({
         method: "POST",
         url: `/api/review/${vocabularyId}`,
         payload: { correct: true, date: step.date },
@@ -60,7 +68,7 @@ describe.skipIf(!dbAvailable)("Script track", () => {
 
   it("unlocks script study after foreign interval 20 and runs script review", async () => {
     const languageId = await createScriptLanguage("ScriptTrackLang");
-    const created = await app.inject({
+    const created = await inject({
       method: "POST",
       url: "/api/vocabulary",
       payload: {
@@ -75,26 +83,26 @@ describe.skipIf(!dbAvailable)("Script track", () => {
 
     await advanceForeignToTwenty(vocabularyId, languageId);
 
-    const studyDay = await app.inject({
+    const studyDay = await inject({
       method: "GET",
       url: `/api/script-study/daily?languageId=${languageId}&date=2026-01-13`,
     });
     expect(studyDay.json().totalCount).toBe(1);
     expect(studyDay.json().items[0].writing).toBe("猫");
 
-    const reviewBefore = await app.inject({
+    const reviewBefore = await inject({
       method: "GET",
       url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-13`,
     });
     expect(reviewBefore.json().totalCount).toBe(0);
 
-    const testDay = await app.inject({
+    const testDay = await inject({
       method: "GET",
       url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-14`,
     });
     expect(testDay.json().totalCount).toBe(1);
 
-    const rated = await app.inject({
+    const rated = await inject({
       method: "POST",
       url: `/api/script-review/${vocabularyId}`,
       payload: { correct: true, date: "2026-01-14" },

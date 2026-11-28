@@ -2,19 +2,27 @@ import {
   createLanguageBodySchema,
   parseBulkVocabularyText,
 } from "@ankimon/shared";
-import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance, InjectOptions } from "fastify";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
+import { bindAuthedInject } from "./authedInject.js";
+import { loginTestOwner } from "./authSession.js";
 import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
 
 describe.skipIf(!dbAvailable)("API integration", () => {
   let app: FastifyInstance;
+  let inject: (options: InjectOptions) => ReturnType<FastifyInstance["inject"]>;
 
   beforeAll(async () => {
     app = await buildServer();
+  });
+
+  beforeEach(async () => {
+    const token = await loginTestOwner(app);
+    inject = bindAuthedInject(app, token);
   });
 
   afterAll(async () => {
@@ -26,7 +34,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     usesNativeScript = false,
   ): Promise<string> {
     const body = createLanguageBodySchema.parse({ name, usesNativeScript });
-    const res = await app.inject({
+    const res = await inject({
       method: "POST",
       url: "/api/languages",
       payload: body,
@@ -40,7 +48,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       const plainId = await createLanguage("Spanish");
       const scriptId = await createLanguage("Japanese", true);
 
-      const list = await app.inject({ method: "GET", url: "/api/languages" });
+      const list = await inject({ method: "GET", url: "/api/languages" });
       expect(list.statusCode).toBe(200);
       const items = list.json().items as { id: string; usesNativeScript: boolean }[];
       expect(items.map((i) => i.id).sort()).toEqual([plainId, scriptId].sort());
@@ -49,7 +57,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
 
     it("rejects duplicate language names", async () => {
       await createLanguage("Korean");
-      const res = await app.inject({
+      const res = await inject({
         method: "POST",
         url: "/api/languages",
         payload: { name: "Korean" },
@@ -58,7 +66,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     });
 
     it("rejects empty language name", async () => {
-      const res = await app.inject({
+      const res = await inject({
         method: "POST",
         url: "/api/languages",
         payload: { name: "   " },
@@ -70,14 +78,14 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       const plainId = await createLanguage("German");
       const scriptId = await createLanguage("Chinese", true);
 
-      const bad = await app.inject({
+      const bad = await inject({
         method: "PATCH",
         url: `/api/languages/${plainId}`,
         payload: { vocabularyDisplayMode: "reading" },
       });
       expect(bad.statusCode).toBe(400);
 
-      const good = await app.inject({
+      const good = await inject({
         method: "PATCH",
         url: `/api/languages/${scriptId}`,
         payload: { vocabularyDisplayMode: "reading" },
@@ -92,7 +100,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     it("creates, lists, and deletes items", async () => {
       const languageId = await createLanguage("French");
 
-      const created = await app.inject({
+      const created = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -105,20 +113,20 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       expect(created.statusCode).toBe(201);
       const item = created.json();
 
-      const list = await app.inject({
+      const list = await inject({
         method: "GET",
         url: `/api/vocabulary?languageId=${languageId}`,
       });
       expect(list.json().items).toHaveLength(1);
       expect(list.json().items[0].foreign).toBe("bonjour");
 
-      const del = await app.inject({
+      const del = await inject({
         method: "DELETE",
         url: `/api/vocabulary/${item.id}`,
       });
       expect(del.statusCode).toBe(204);
 
-      const empty = await app.inject({
+      const empty = await inject({
         method: "GET",
         url: `/api/vocabulary?languageId=${languageId}`,
       });
@@ -128,7 +136,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     it("stores script writing for script languages only when provided", async () => {
       const languageId = await createLanguage("Japanese", true);
 
-      const withScript = await app.inject({
+      const withScript = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -140,7 +148,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       });
       expect(withScript.json().writing).toBe("猫");
 
-      const noScript = await app.inject({
+      const noScript = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -155,7 +163,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     it("gets and updates a single item", async () => {
       const languageId = await createLanguage("Swedish");
 
-      const created = await app.inject({
+      const created = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -166,14 +174,14 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       });
       const item = created.json();
 
-      const got = await app.inject({
+      const got = await inject({
         method: "GET",
         url: `/api/vocabulary/${item.id}`,
       });
       expect(got.statusCode).toBe(200);
       expect(got.json().foreign).toBe("hej");
 
-      const updated = await app.inject({
+      const updated = await inject({
         method: "PATCH",
         url: `/api/vocabulary/${item.id}`,
         payload: {
@@ -189,14 +197,14 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     it("returns validation errors for bad create payloads", async () => {
       const languageId = await createLanguage("Italian");
 
-      const missing = await app.inject({
+      const missing = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: { languageId, foreign: "", native: "x" },
       });
       expect(missing.statusCode).toBe(400);
 
-      const unknownLang = await app.inject({
+      const unknownLang = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -216,27 +224,27 @@ describe.skipIf(!dbAvailable)("API integration", () => {
         native: "thanks",
       };
 
-      const first = await app.inject({
+      const first = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload,
       });
       expect(first.statusCode).toBe(201);
 
-      const dupQuery = await app.inject({
+      const dupQuery = await inject({
         method: "GET",
         url: `/api/vocabulary/duplicates?languageId=${languageId}&foreign=obrigado`,
       });
       expect(dupQuery.json().items).toHaveLength(1);
 
-      const second = await app.inject({
+      const second = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: { ...payload, native: "thank you" },
       });
       expect(second.statusCode).toBe(201);
 
-      const list = await app.inject({
+      const list = await inject({
         method: "GET",
         url: `/api/vocabulary?languageId=${languageId}`,
       });
@@ -247,7 +255,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
         ),
       ).toBe(true);
 
-      const dupAgain = await app.inject({
+      const dupAgain = await inject({
         method: "GET",
         url: `/api/vocabulary/duplicates?languageId=${languageId}&foreign=obrigado`,
       });
@@ -272,7 +280,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
 
       const ids: string[] = [];
       for (const row of parsed.rows) {
-        const res = await app.inject({
+        const res = await inject({
           method: "POST",
           url: "/api/vocabulary",
           payload: row.body,
@@ -282,7 +290,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       }
 
       const duplicateForeign = parsed.rows[1].body.foreign;
-      const addAnyway = await app.inject({
+      const addAnyway = await inject({
         method: "POST",
         url: "/api/vocabulary",
         payload: {
@@ -292,13 +300,13 @@ describe.skipIf(!dbAvailable)("API integration", () => {
       });
       expect(addAnyway.statusCode).toBe(201);
 
-      const list = await app.inject({
+      const list = await inject({
         method: "GET",
         url: `/api/vocabulary?languageId=${languageId}`,
       });
       expect(list.json().items).toHaveLength(4);
 
-      const dups = await app.inject({
+      const dups = await inject({
         method: "GET",
         url: `/api/vocabulary/duplicates?languageId=${languageId}&foreign=${encodeURIComponent(duplicateForeign)}`,
       });

@@ -1,6 +1,8 @@
 import type { CreateLanguageBody, LanguageDto } from '@ankimon/shared'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import { useLogoutMutation } from '../auth/authApi'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { AddLanguageForm } from './AddLanguageForm'
 import { VocabularyDisplayModeSetting } from './VocabularyDisplayModeSetting'
@@ -17,7 +19,9 @@ import {
 import { selectSelectedLanguageId } from './selectSelectedLanguageId'
 
 export function SettingsPage() {
+  const navigate = useNavigate()
   const dispatch = useAppDispatch()
+  const [logout] = useLogoutMutation()
   const selectedLanguageId = useAppSelector(selectSelectedLanguageId)
   const { data: languages = [], isLoading, isError } = useGetLanguagesQuery()
   const [createLanguage] = useCreateLanguageMutation()
@@ -97,6 +101,20 @@ export function SettingsPage() {
             ) : null}
           </>
         ) : null}
+      </div>
+
+      <div className="mt-12 border-t border-slate-800 pt-8">
+        <button
+          type="button"
+          className="text-sm text-slate-400 underline-offset-2 hover:text-white hover:underline"
+          onClick={() => {
+            void logout()
+              .unwrap()
+              .then(() => navigate('/login', { replace: true }))
+          }}
+        >
+          Sign out
+        </button>
       </div>
 
       <ConfirmModal
