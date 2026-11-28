@@ -90,3 +90,26 @@ export function getVocabularyFieldLabels(usesNativeScript: boolean) {
 }
 
 export type VocabularyFieldLabels = ReturnType<typeof getVocabularyFieldLabels>;
+
+/** Case-insensitive exact match on trimmed foreign or native. Empty query matches all. */
+export function vocabularyMatchesSearch(
+  item: Pick<VocabularyDto, "foreign" | "native">,
+  query: string,
+): boolean {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return true;
+  }
+  const needle = trimmed.toLowerCase();
+  return (
+    item.foreign.trim().toLowerCase() === needle ||
+    item.native.trim().toLowerCase() === needle
+  );
+}
+
+export function filterVocabularyBySearch<T extends Pick<VocabularyDto, "foreign" | "native">>(
+  items: T[],
+  query: string,
+): T[] {
+  return items.filter((item) => vocabularyMatchesSearch(item, query));
+}

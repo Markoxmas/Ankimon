@@ -189,5 +189,3 @@ export function simulateReviewScheduleWithScript(
     ...(collectDailyStats ? { dailyStats } : {}),
   };
 }
-
-export { createSeededRandom };

@@ -1,6 +1,6 @@
 import type { VocabularyDto } from '@ankimon/shared'
-import { getVocabularyListPrimary } from '@ankimon/shared'
-import { useState } from 'react'
+import { filterVocabularyBySearch, getVocabularyListPrimary } from '@ankimon/shared'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppSelector } from '../../app/hooks'
 import { ConfirmModal } from '../../components/ConfirmModal'
@@ -22,6 +22,7 @@ export function VocabularyPage() {
   const language = languages.find((entry) => entry.id === selectedLanguageId)
   const [addOpen, setAddOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<VocabularyDto | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const { data: items = [], isLoading, isError } = useGetVocabularyQuery(
     selectedLanguageId ?? '',
@@ -29,6 +30,11 @@ export function VocabularyPage() {
   )
   const [createVocabulary] = useCreateVocabularyMutation()
   const [deleteVocabulary, deleteState] = useDeleteVocabularyMutation()
+
+  const filteredItems = useMemo(
+    () => filterVocabularyBySearch(items, searchQuery),
+    [items, searchQuery],
+  )
 
   async function handleConfirmDelete() {
     if (!pendingDelete || !selectedLanguageId) {
@@ -71,7 +77,22 @@ export function VocabularyPage() {
         </p>
       ) : null}
 
-      <ul className="mt-8 grid grid-cols-1 gap-2 md:grid-cols-2">
+      {language ? (
+        <label className="mt-6 block">
+          <span className="sr-only">Search vocabulary</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search foreign or native (exact match)"
+            className="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-base text-white placeholder:text-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+      ) : null}
+
+      <ul className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-2">
         {isLoading ? (
           <li className="col-span-full text-sm text-slate-400">Loading…</li>
         ) : null}
@@ -85,8 +106,17 @@ export function VocabularyPage() {
             No words yet. Tap Add to create one.
           </li>
         ) : null}
+        {language &&
+        !isLoading &&
+        !isError &&
+        items.length > 0 &&
+        filteredItems.length === 0 ? (
+          <li className="col-span-full rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-slate-500">
+            No words match &ldquo;{searchQuery.trim()}&rdquo;.
+          </li>
+        ) : null}
         {language
-          ? items.map((item) => (
+          ? filteredItems.map((item) => (
               <VocabularyListItem
                 key={`${item.id}-${language.vocabularyDisplayMode}`}
                 item={item}
