@@ -3,7 +3,11 @@ import { useAppSelector } from '../app/hooks'
 import { useGetLanguagesQuery } from '../features/languages/languagesApi'
 import { selectSelectedLanguageId } from '../features/languages/selectSelectedLanguageId'
 import { getLocalReviewDate } from '../features/review/getLocalReviewDate'
-import { useGetDailyReviewQueueQuery } from '../features/review/reviewApi'
+import {
+  useGetDailyReviewQueueQuery,
+  useGetDailyScriptReviewQueueQuery,
+  useGetDailyScriptStudyQueueQuery,
+} from '../features/review/reviewApi'
 import { useGetVocabularyQuery } from '../features/vocabulary/vocabularyApi'
 
 export function HomePage() {
@@ -27,6 +31,26 @@ export function HomePage() {
   } = useGetDailyReviewQueueQuery(
     { languageId: selectedLanguageId ?? '', date: reviewDate },
     { skip: !selectedLanguageId },
+  )
+
+  const scriptEnabled = Boolean(language?.usesNativeScript)
+
+  const {
+    data: scriptStudyQueue,
+    isLoading: scriptStudyLoading,
+    isError: scriptStudyError,
+  } = useGetDailyScriptStudyQueueQuery(
+    { languageId: selectedLanguageId ?? '', date: reviewDate },
+    { skip: !selectedLanguageId || !scriptEnabled },
+  )
+
+  const {
+    data: scriptReviewQueue,
+    isLoading: scriptReviewLoading,
+    isError: scriptReviewError,
+  } = useGetDailyScriptReviewQueueQuery(
+    { languageId: selectedLanguageId ?? '', date: reviewDate },
+    { skip: !selectedLanguageId || !scriptEnabled },
   )
 
   const count = items.length
@@ -56,6 +80,19 @@ export function HomePage() {
 
   const reviewLabel =
     !reviewLoading && !reviewError && reviewTotal === 1 ? 'word' : 'words'
+
+  const scriptStudyTotal = scriptStudyQueue?.totalCount ?? 0
+  const scriptReviewTotal = scriptReviewQueue?.totalCount ?? 0
+  const showScriptStudyCard =
+    scriptEnabled &&
+    !scriptStudyLoading &&
+    !scriptStudyError &&
+    scriptStudyTotal > 0
+  const showScriptReviewCard =
+    scriptEnabled &&
+    !scriptReviewLoading &&
+    !scriptReviewError &&
+    scriptReviewTotal > 0
 
   return (
     <section>
@@ -99,9 +136,42 @@ export function HomePage() {
 
           {!showReviewCard && !reviewLoading && !reviewError ? (
             <p className="rounded-2xl border border-border bg-surface-raised px-5 py-4 text-sm text-slate-400">
-              All caught up for today — no words left to review for{' '}
-              {language.name}.
+              All caught up for today — no foreign reviews for {language.name}.
             </p>
+          ) : null}
+
+          {showScriptStudyCard ? (
+            <Link
+              to="/script-study"
+              className="block rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 transition hover:border-amber-400 hover:bg-amber-500/15"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-300">
+                Script study · {language.name}
+              </p>
+              <p className="mt-2 text-4xl font-bold tabular-nums text-white">
+                {scriptStudyTotal}
+              </p>
+              <p className="mt-1 text-sm text-slate-300">
+                Browse script, reading, and meaning before testing
+              </p>
+            </Link>
+          ) : null}
+
+          {showScriptReviewCard ? (
+            <Link
+              to="/script-review"
+              className="block rounded-2xl border border-violet-500/40 bg-violet-500/10 p-5 transition hover:border-violet-400 hover:bg-violet-500/15"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-300">
+                Script review · {language.name}
+              </p>
+              <p className="mt-2 text-4xl font-bold tabular-nums text-white">
+                {scriptReviewTotal}
+              </p>
+              <p className="mt-1 text-sm text-slate-300">
+                Script → native — reveal and rate
+              </p>
+            </Link>
           ) : null}
 
           {reviewLoading ? (

@@ -1,11 +1,18 @@
 import {
   reviewQueueDtoSchema,
   reviewQueueQuerySchema,
+  scriptReviewQuerySchema,
+  scriptReviewQueueDtoSchema,
+  scriptStudyQueueDtoSchema,
   submitReviewBodySchema,
+  submitScriptReviewBodySchema,
 } from "@ankimon/shared";
 import type { FastifyInstance } from "fastify";
+import { applyScriptVocabularyReview } from "../review/applyScriptVocabularyReview.js";
 import { applyVocabularyReview } from "../review/applyVocabularyReview.js";
 import { buildDailyReviewQueue } from "../review/buildDailyReviewQueue.js";
+import { buildScriptReviewQueue } from "../review/buildScriptReviewQueue.js";
+import { buildScriptStudyQueue } from "../review/buildScriptStudyQueue.js";
 
 function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -57,6 +64,72 @@ export async function registerReviewRoutes(app: FastifyInstance) {
           ? "Vocabulary not found"
           : "Language not found";
       return reply.status(status).send({ error: message });
+    }
+
+    return reply.send(result.schedule);
+  });
+
+  app.get("/api/script-study/daily", async (request, reply) => {
+    const parsed = scriptReviewQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const reviewDate = parsed.data.date ?? todayUtcDate();
+    const queue = await buildScriptStudyQueue(
+      parsed.data.languageId,
+      reviewDate,
+    );
+
+    if (!queue) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    return reply.send(scriptStudyQueueDtoSchema.parse(queue));
+  });
+
+  app.get("/api/script-review/daily", async (request, reply) => {
+    const parsed = scriptReviewQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const reviewDate = parsed.data.date ?? todayUtcDate();
+    const queue = await buildScriptReviewQueue(
+      parsed.data.languageId,
+      reviewDate,
+    );
+
+    if (!queue) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    return reply.send(scriptReviewQueueDtoSchema.parse(queue));
+  });
+
+  app.post("/api/script-review/:vocabularyId", async (request, reply) => {
+    const { vocabularyId } = request.params as { vocabularyId: string };
+    const parsed = submitScriptReviewBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const reviewedOn = parsed.data.date ?? todayUtcDate();
+    const result = await applyScriptVocabularyReview(
+      vocabularyId,
+      parsed.data.correct,
+      reviewedOn,
+    );
+
+    if (!result.ok) {
+      const status = result.reason === "vocabulary_not_found" ? 404 : 400;
+      return reply.status(status).send({ error: result.reason });
     }
 
     return reply.send(result.schedule);

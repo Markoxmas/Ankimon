@@ -1,6 +1,8 @@
 import {
   DEFAULT_INTERVAL_EASE_FACTOR,
   applyReviewResult,
+  scriptTrackUnlockSchedule,
+  shouldUnlockScriptTrack,
   vocabularyScheduleDtoSchema,
 } from "@ankimon/shared";
 import { eq } from "drizzle-orm";
@@ -43,11 +45,27 @@ export async function applyVocabularyReview(
     reviewedOn,
   );
 
+  const unlockScript = shouldUnlockScriptTrack(next.intervalDays, {
+    usesNativeScript: language.usesNativeScript,
+    hasWriting: Boolean(row.writing?.trim()),
+    alreadyInScriptTrack: row.scriptIntervalDays !== null,
+  });
+  const scriptUnlock = unlockScript
+    ? scriptTrackUnlockSchedule(reviewedOn)
+    : null;
+
   const [updated] = await db
     .update(vocabularyItems)
     .set({
       intervalDays: next.intervalDays,
       reviewDueOn: next.reviewDueOn,
+      ...(scriptUnlock
+        ? {
+            scriptIntervalDays: scriptUnlock.scriptIntervalDays,
+            scriptStudyFrom: scriptUnlock.scriptStudyFrom,
+            scriptReviewDueOn: scriptUnlock.scriptReviewDueOn,
+          }
+        : {}),
     })
     .where(eq(vocabularyItems.id, vocabularyId))
     .returning();

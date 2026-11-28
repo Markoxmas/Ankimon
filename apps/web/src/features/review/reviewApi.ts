@@ -1,4 +1,10 @@
-import type { ReviewQueueDto, VocabularyScheduleDto } from '@ankimon/shared'
+import type {
+  ReviewQueueDto,
+  ScriptReviewQueueDto,
+  ScriptScheduleDto,
+  ScriptStudyQueueDto,
+  VocabularyScheduleDto,
+} from '@ankimon/shared'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import { getLocalReviewDate } from './getLocalReviewDate'
 
@@ -10,7 +16,7 @@ type DailyReviewArgs = {
 export const reviewApi = createApi({
   reducerPath: 'reviewApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
-  tagTypes: ['ReviewQueue'],
+  tagTypes: ['ReviewQueue', 'ScriptStudyQueue', 'ScriptReviewQueue'],
   endpoints: (builder) => ({
     getDailyReviewQueue: builder.query<ReviewQueueDto, DailyReviewArgs>({
       query: ({ languageId, date = getLocalReviewDate() }) => {
@@ -45,7 +51,70 @@ export const reviewApi = createApi({
         },
       ],
     }),
+    getDailyScriptStudyQueue: builder.query<ScriptStudyQueueDto, DailyReviewArgs>(
+      {
+        query: ({ languageId, date = getLocalReviewDate() }) => {
+          const params = new URLSearchParams({ languageId, date })
+          return `/script-study/daily?${params.toString()}`
+        },
+        providesTags: (_result, _error, arg) => [
+          {
+            type: 'ScriptStudyQueue',
+            id: `${arg.languageId}-${arg.date ?? getLocalReviewDate()}`,
+          },
+        ],
+      },
+    ),
+    getDailyScriptReviewQueue: builder.query<
+      ScriptReviewQueueDto,
+      DailyReviewArgs
+    >({
+      query: ({ languageId, date = getLocalReviewDate() }) => {
+        const params = new URLSearchParams({ languageId, date })
+        return `/script-review/daily?${params.toString()}`
+      },
+      providesTags: (_result, _error, arg) => [
+        {
+          type: 'ScriptReviewQueue',
+          id: `${arg.languageId}-${arg.date ?? getLocalReviewDate()}`,
+        },
+      ],
+    }),
+    submitScriptReview: builder.mutation<
+      ScriptScheduleDto,
+      {
+        vocabularyId: string
+        correct: boolean
+        languageId: string
+        date?: string
+      }
+    >({
+      query: ({ vocabularyId, correct, date = getLocalReviewDate() }) => ({
+        url: `/script-review/${vocabularyId}`,
+        method: 'POST',
+        body: { correct, date },
+      }),
+      invalidatesTags: (_result, _error, arg) => {
+        const date = arg.date ?? getLocalReviewDate()
+        return [
+          {
+            type: 'ScriptReviewQueue',
+            id: `${arg.languageId}-${date}`,
+          },
+          {
+            type: 'ScriptStudyQueue',
+            id: `${arg.languageId}-${date}`,
+          },
+        ]
+      },
+    }),
   }),
 })
 
-export const { useGetDailyReviewQueueQuery, useSubmitReviewMutation } = reviewApi
+export const {
+  useGetDailyReviewQueueQuery,
+  useSubmitReviewMutation,
+  useGetDailyScriptStudyQueueQuery,
+  useGetDailyScriptReviewQueueQuery,
+  useSubmitScriptReviewMutation,
+} = reviewApi

@@ -42,6 +42,9 @@ export const vocabularyItems = pgTable("vocabulary_items", {
   sentence: text("sentence"),
   intervalDays: integer("interval_days").notNull().default(0),
   reviewDueOn: date("review_due_on", { mode: "string" }),
+  scriptIntervalDays: integer("script_interval_days"),
+  scriptReviewDueOn: date("script_review_due_on", { mode: "string" }),
+  scriptStudyFrom: date("script_study_from", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

@@ -4,9 +4,9 @@
  */
 import {
   createSeededRandom,
-  simulateReviewSchedule,
   summarizeDailyQueueStats,
 } from "../src/reviewSimulation";
+import { simulateReviewScheduleWithScript } from "../src/scriptReviewSimulation";
 
 const WORD_COUNT = 8000;
 const DAYS = 300;
@@ -39,7 +39,7 @@ function runConfig(
   label: string,
 ): SweepResult {
   const runOnce = (seed: number) => {
-    const result = simulateReviewSchedule({
+    const result = simulateReviewScheduleWithScript({
       wordCount: WORD_COUNT,
       days: DAYS,
       maxNewPerDay,
@@ -94,7 +94,9 @@ function printTable(rows: SweepResult[]) {
 }
 
 console.log("Ankimon parameter sweep (8000 words, 300 days, 75% recall)");
+console.log("Load = foreign (due+new) + script review due; study pile excluded");
 console.log("Backlog throttle: due>100→10 new, due>150→5, due>200→0 (vs setting)");
+console.log("Script unlocks when foreign interval reaches 20; script uses same ease");
 console.log("=========================================================");
 console.log("");
 
