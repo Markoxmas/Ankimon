@@ -1,8 +1,14 @@
 import { type FormEvent, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { isFetchBaseQueryError } from '@reduxjs/toolkit/query'
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { useGetSessionQuery, useLoginMutation } from '../features/auth/authApi'
 import { useLoginLockoutCountdown } from '../features/auth/useLoginLockoutCountdown'
+
+function isFetchBaseQueryError(
+  error: unknown,
+): error is FetchBaseQueryError {
+  return typeof error === 'object' && error !== null && 'status' in error
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -34,8 +40,9 @@ export function LoginPage() {
       return
     }
 
-    if ('error' in result && isFetchBaseQueryError(result.error)) {
-      const data = result.error.data as
+    const error = 'error' in result ? result.error : undefined
+    if (error !== undefined && isFetchBaseQueryError(error)) {
+      const data = error.data as
         | { retryAvailableAt?: string }
         | undefined
       if (data?.retryAvailableAt) {
