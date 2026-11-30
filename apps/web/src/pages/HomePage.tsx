@@ -75,8 +75,9 @@ export function HomePage() {
   }
 
   const reviewTotal = reviewQueue?.totalCount ?? 0
+  const reviewDayComplete = reviewQueue?.dayComplete ?? false
   const showReviewCard =
-    !reviewLoading && !reviewError && reviewTotal > 0
+    !reviewLoading && !reviewError && reviewTotal > 0 && !reviewDayComplete
 
   const reviewLabel =
     !reviewLoading && !reviewError && reviewTotal === 1 ? 'word' : 'words'
@@ -136,7 +137,9 @@ export function HomePage() {
 
           {!showReviewCard && !reviewLoading && !reviewError ? (
             <p className="rounded-2xl border border-border bg-surface-raised px-5 py-4 text-sm text-slate-400">
-              All caught up for today — no foreign reviews for {language.name}.
+              {reviewDayComplete
+                ? `You finished today's foreign review for ${language.name}.`
+                : `All caught up for today — no foreign reviews for ${language.name}.`}
             </p>
           ) : null}
 

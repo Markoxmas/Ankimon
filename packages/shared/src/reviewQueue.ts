@@ -29,6 +29,7 @@ export const reviewQueueDtoSchema = z.object({
   dueCount: z.number().int().min(0),
   newCount: z.number().int().min(0),
   totalCount: z.number().int().min(0),
+  dayComplete: z.boolean(),
   items: z.array(reviewQueueItemSchema),
 });
 
@@ -46,7 +47,9 @@ export type SubmitReviewBody = z.infer<typeof submitReviewBodySchema>;
 
 export const vocabularyScheduleDtoSchema = z.object({
   vocabularyId: z.string().uuid(),
+  reviewLevel: z.number().int().min(1),
   intervalDays: z.number().int().min(0),
+  lastReviewedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   reviewDueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
 });
 

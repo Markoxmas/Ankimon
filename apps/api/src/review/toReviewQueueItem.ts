@@ -1,5 +1,5 @@
 import type { ReviewQueueItemDto } from "@ankimon/shared";
-import { reviewQueueItemSchema } from "@ankimon/shared";
+import { reviewQueueItemSchema, vocabularyNextReviewOn } from "@ankimon/shared";
 import type { vocabularyItems } from "../db/schema.js";
 import { formatReviewDueOn } from "./formatReviewDueOn.js";
 
@@ -23,6 +23,9 @@ export function toReviewQueueItem(
     ...toVocabularyFields(row),
     queueKind,
     intervalDays: row.intervalDays,
-    reviewDueOn: formatReviewDueOn(row.reviewDueOn),
+    reviewDueOn: vocabularyNextReviewOn(
+      formatReviewDueOn(row.lastReviewedOn),
+      row.intervalDays,
+    ),
   });
 }

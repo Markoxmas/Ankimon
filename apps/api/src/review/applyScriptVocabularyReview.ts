@@ -41,9 +41,12 @@ export async function applyScriptVocabularyReview(
     return { ok: false as const, reason: "not_script_language" as const };
   }
 
+  const scriptLevel = row.scriptIntervalDays > 0 ? 2 : 1;
   const next = applyReviewResult(
     {
+      reviewLevel: scriptLevel,
       intervalDays: row.scriptIntervalDays,
+      lastReviewedOn: null,
       reviewDueOn: formatReviewDueOn(row.scriptReviewDueOn),
     },
     correct,

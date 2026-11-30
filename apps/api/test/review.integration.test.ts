@@ -1,5 +1,6 @@
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addCalendarDays } from "@ankimon/shared";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
 import { bindAuthedInject } from "./authedInject.js";
@@ -8,8 +9,8 @@ import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
 const REVIEW_DAY = "2026-03-01";
+const PREV_DAY = "2026-02-28";
 const NEXT_DAY = "2026-03-02";
-const LATER = "2026-03-10";
 
 describe.skipIf(!dbAvailable)("Review scheduling", () => {
   let app: FastifyInstance;
@@ -20,6 +21,7 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
   });
 
   beforeEach(async () => {
+    await resetDb();
     const token = await loginTestOwner(app);
     inject = bindAuthedInject(app, token);
   });
@@ -38,22 +40,28 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     return res.json().id as string;
   }
 
-  async function addWord(languageId: string, foreign: string) {
+  async function addWord(
+    languageId: string,
+    foreign: string,
+    createdOn = PREV_DAY,
+  ) {
     const res = await inject({
       method: "POST",
       url: "/api/vocabulary",
-      payload: { languageId, foreign, native: `n-${foreign}` },
+      payload: { languageId, foreign, native: `n-${foreign}`, createdOn },
     });
     expect(res.statusCode).toBe(201);
     return res.json().id as string;
   }
 
-  it("builds daily queue with due backlog and capped new words", async () => {
+  it("excludes words created today and caps new words from prior days", async () => {
     const languageId = await createLanguage("IntegrationReviewLang");
-  const ids: string[] = [];
+    const ids: string[] = [];
     for (let i = 0; i < 25; i += 1) {
-      ids.push(await addWord(languageId, `w${i}`));
+      ids.push(await addWord(languageId, `w${i}`, PREV_DAY));
     }
+
+    const todayAdded = await addWord(languageId, "today-only", REVIEW_DAY);
 
     const queue = await inject({
       method: "GET",
@@ -65,6 +73,9 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     expect(body.newCount).toBe(20);
     expect(body.totalCount).toBe(20);
     expect(body.items).toHaveLength(20);
+    expect(body.items.some((item: { id: string }) => item.id === todayAdded)).toBe(
+      false,
+    );
 
     await inject({
       method: "POST",
@@ -77,16 +88,19 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
       url: `/api/review/${ids[1]}`,
       payload: { correct: false, date: REVIEW_DAY },
     });
+    expect(failReview.json().reviewLevel).toBe(1);
     expect(failReview.json().intervalDays).toBe(1);
+    expect(failReview.json().lastReviewedOn).toBe(REVIEW_DAY);
     expect(failReview.json().reviewDueOn).toBe(NEXT_DAY);
 
-    const successReview = await inject({
-      method: "POST",
-      url: `/api/review/${ids[2]}`,
-      payload: { correct: true, date: REVIEW_DAY },
+    const sameDayQueue = await inject({
+      method: "GET",
+      url: `/api/review/daily?languageId=${languageId}&date=${REVIEW_DAY}`,
     });
-    expect(successReview.json().intervalDays).toBe(3);
-    expect(successReview.json().reviewDueOn).toBe("2026-03-04");
+    const sameBody = sameDayQueue.json();
+    expect(
+      sameBody.items.some((item: { id: string }) => item.id === ids[1]),
+    ).toBe(false);
 
     const nextDayQueue = await inject({
       method: "GET",
@@ -94,24 +108,32 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
     });
     const nextBody = nextDayQueue.json();
     expect(nextBody.dueCount).toBe(1);
-    expect(nextBody.newCount).toBe(20);
-    expect(nextBody.totalCount).toBe(21);
+    expect(
+      nextBody.items.some((item: { id: string }) => item.id === ids[1]),
+    ).toBe(true);
+  });
 
-    const overdue = await inject({
+  it("marks the day complete when the queue is cleared", async () => {
+    const languageId = await createLanguage("CompleteDayLang");
+    const id = await addWord(languageId, "solo", PREV_DAY);
+
+    const queue = await inject({
+      method: "GET",
+      url: `/api/review/daily?languageId=${languageId}&date=${REVIEW_DAY}`,
+    });
+    expect(queue.json().dayComplete).toBe(false);
+
+    await inject({
       method: "POST",
-      url: `/api/review/${ids[3]}`,
+      url: `/api/review/${id}`,
       payload: { correct: true, date: REVIEW_DAY },
     });
-    expect(overdue.json().reviewDueOn).toBe("2026-03-04");
 
-    const backlogQueue = await inject({
+    const after = await inject({
       method: "GET",
-      url: `/api/review/daily?languageId=${languageId}&date=${LATER}`,
+      url: `/api/review/daily?languageId=${languageId}&date=${REVIEW_DAY}`,
     });
-    const backlog = backlogQueue.json();
-    expect(backlog.dueCount).toBeGreaterThanOrEqual(2);
-    expect(backlog.items.some((item: { id: string }) => item.id === ids[3])).toBe(
-      true,
-    );
+    expect(after.json().totalCount).toBe(0);
+    expect(after.json().dayComplete).toBe(true);
   });
 });

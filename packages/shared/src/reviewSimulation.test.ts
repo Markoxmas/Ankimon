@@ -8,11 +8,13 @@ import {
   type SimVocabularyItem,
 } from "./reviewSimulation";
 
-function makeDeck(count: number): SimVocabularyItem[] {
+function makeDeck(count: number, createdOn = "2026-02-28"): SimVocabularyItem[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `w${index}`,
-    createdAt: `2026-01-01T00:00:0${index}Z`,
-    intervalDays: 0,
+    createdOn,
+    reviewLevel: 1,
+    intervalDays: 1,
+    lastReviewedOn: null,
     reviewDueOn: null,
   }));
 }
@@ -20,10 +22,12 @@ function makeDeck(count: number): SimVocabularyItem[] {
 describe("pickDailyReviewCandidates", () => {
   it("caps new words and includes overdue due items", () => {
     const deck = makeDeck(40);
+    deck[0].reviewLevel = 2;
     deck[0].intervalDays = 3;
-    deck[0].reviewDueOn = "2026-01-01";
+    deck[0].lastReviewedOn = "2026-02-28";
+    deck[0].reviewDueOn = "2026-03-01";
 
-    const queue = pickDailyReviewCandidates(deck, "2026-01-05", 20);
+    const queue = pickDailyReviewCandidates(deck, "2026-03-05", 20);
     expect(queue.due).toHaveLength(1);
     expect(queue.newItems).toHaveLength(20);
     expect(queue.totalCount).toBe(21);
@@ -33,7 +37,7 @@ describe("pickDailyReviewCandidates", () => {
 describe("simulateReviewSchedule", () => {
   it("introduces at most 20 new cards on the first day for 40 fresh words", () => {
     const dayOne = pickDailyReviewCandidates(
-      makeDeck(40),
+      makeDeck(40, "2026-02-28"),
       "2026-03-01",
       20,
     );
@@ -44,18 +48,26 @@ describe("simulateReviewSchedule", () => {
 
   it("schedules failures for the next day and passes with growing intervals", () => {
     const fail = applyReviewResult(
-      { intervalDays: 8, reviewDueOn: "2026-03-10" },
+      {
+        reviewLevel: 3,
+        intervalDays: 8,
+        lastReviewedOn: "2026-03-01",
+        reviewDueOn: "2026-03-09",
+      },
       false,
       DEFAULT_INTERVAL_EASE_FACTOR,
       "2026-03-10",
     );
-    expect(fail).toEqual({
-      intervalDays: 1,
-      reviewDueOn: "2026-03-11",
-    });
+    expect(fail.intervalDays).toBe(1);
+    expect(fail.reviewDueOn).toBe("2026-03-11");
 
     const pass = applyReviewResult(
-      { intervalDays: 3, reviewDueOn: "2026-03-04" },
+      {
+        reviewLevel: 2,
+        intervalDays: 3,
+        lastReviewedOn: "2026-03-01",
+        reviewDueOn: "2026-03-04",
+      },
       true,
       DEFAULT_INTERVAL_EASE_FACTOR,
       "2026-03-04",

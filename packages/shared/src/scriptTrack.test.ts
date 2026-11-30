@@ -49,7 +49,12 @@ describe("scriptTrack", () => {
     expect(isInScriptStudyPile(pending, "2026-03-14")).toBe(false);
 
     const afterFail = applyReviewResult(
-      { intervalDays: 1, reviewDueOn: "2026-03-20" },
+      {
+        reviewLevel: 2,
+        intervalDays: 3,
+        lastReviewedOn: "2026-03-15",
+        reviewDueOn: "2026-03-18",
+      },
       false,
       DEFAULT_INTERVAL_EASE_FACTOR,
       "2026-03-19",
@@ -82,7 +87,14 @@ describe("scriptTrack", () => {
     const days = ["2026-01-01", "2026-01-04", "2026-01-12"];
     for (const day of days) {
       const next = applyReviewResult(
-        { intervalDays: foreignInterval, reviewDueOn: foreignDue },
+        {
+          reviewLevel: foreignDue === null ? 1 : foreignInterval <= 1 ? 2 : 3,
+          intervalDays: foreignInterval > 0 ? foreignInterval : 1,
+          lastReviewedOn: foreignDue
+            ? addCalendarDays(foreignDue, -Math.max(foreignInterval, 1))
+            : null,
+          reviewDueOn: foreignDue,
+        },
         true,
         DEFAULT_INTERVAL_EASE_FACTOR,
         day,
@@ -109,7 +121,9 @@ describe("scriptTrack", () => {
 
     const firstScriptPass = applyReviewResult(
       {
-        intervalDays: script.scriptIntervalDays ?? 0,
+        reviewLevel: 1,
+        intervalDays: script.scriptIntervalDays ?? 1,
+        lastReviewedOn: null,
         reviewDueOn: script.scriptReviewDueOn,
       },
       true,

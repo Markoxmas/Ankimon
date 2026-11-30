@@ -1,14 +1,16 @@
 import {
   DEFAULT_INTERVAL_EASE_FACTOR,
-  applyReviewResult,
+  applyVocabularyReviewState,
   scriptTrackUnlockSchedule,
   shouldUnlockScriptTrack,
   vocabularyScheduleDtoSchema,
+  vocabularyNextReviewOn,
 } from "@ankimon/shared";
 import { eq } from "drizzle-orm";
 import { db } from "../db/drizzle.js";
 import { languages, vocabularyItems } from "../db/schema.js";
 import { formatReviewDueOn } from "./formatReviewDueOn.js";
+import { markDailyReviewCompleteIfQueueEmpty } from "./dailyReviewCompletion.js";
 
 export async function applyVocabularyReview(
   vocabularyId: string,
@@ -35,14 +37,21 @@ export async function applyVocabularyReview(
     return { ok: false as const, reason: "language_not_found" as const };
   }
 
-  const next = applyReviewResult(
+  const ease = language.intervalEaseFactor ?? DEFAULT_INTERVAL_EASE_FACTOR;
+  const next = applyVocabularyReviewState(
     {
+      reviewLevel: row.reviewLevel,
       intervalDays: row.intervalDays,
-      reviewDueOn: formatReviewDueOn(row.reviewDueOn),
+      lastReviewedOn: formatReviewDueOn(row.lastReviewedOn),
     },
     correct,
-    DEFAULT_INTERVAL_EASE_FACTOR,
     reviewedOn,
+    ease,
+  );
+
+  const nextReviewDueOn = vocabularyNextReviewOn(
+    next.lastReviewedOn,
+    next.intervalDays,
   );
 
   const unlockScript = shouldUnlockScriptTrack(next.intervalDays, {
@@ -57,8 +66,10 @@ export async function applyVocabularyReview(
   const [updated] = await db
     .update(vocabularyItems)
     .set({
+      reviewLevel: next.reviewLevel,
       intervalDays: next.intervalDays,
-      reviewDueOn: next.reviewDueOn,
+      lastReviewedOn: next.lastReviewedOn,
+      reviewDueOn: nextReviewDueOn,
       ...(scriptUnlock
         ? {
             scriptIntervalDays: scriptUnlock.scriptIntervalDays,
@@ -70,11 +81,15 @@ export async function applyVocabularyReview(
     .where(eq(vocabularyItems.id, vocabularyId))
     .returning();
 
+  await markDailyReviewCompleteIfQueueEmpty(row.languageId, reviewedOn);
+
   return {
     ok: true as const,
     schedule: vocabularyScheduleDtoSchema.parse({
       vocabularyId: updated.id,
+      reviewLevel: updated.reviewLevel,
       intervalDays: updated.intervalDays,
+      lastReviewedOn: formatReviewDueOn(updated.lastReviewedOn),
       reviewDueOn: formatReviewDueOn(updated.reviewDueOn),
     }),
   };

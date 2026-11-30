@@ -15,35 +15,52 @@ describe("scheduling", () => {
 
   it("resets to 1 day on failure", () => {
     const next = applyReviewResult(
-      { intervalDays: 8, reviewDueOn: "2026-01-10" },
+      {
+        reviewLevel: 3,
+        intervalDays: 8,
+        lastReviewedOn: "2026-01-01",
+        reviewDueOn: "2026-01-09",
+      },
       false,
       2.5,
       "2026-01-10",
     );
-    expect(next).toEqual({
-      intervalDays: 1,
-      reviewDueOn: "2026-01-11",
-    });
+    expect(next.reviewLevel).toBe(1);
+    expect(next.intervalDays).toBe(1);
+    expect(next.lastReviewedOn).toBe("2026-01-10");
+    expect(next.reviewDueOn).toBe("2026-01-11");
   });
 
   it("advances interval on success for a new card", () => {
     const next = applyReviewResult(
-      { intervalDays: 0, reviewDueOn: null },
+      {
+        reviewLevel: 1,
+        intervalDays: 1,
+        lastReviewedOn: null,
+        reviewDueOn: null,
+      },
       true,
       2.5,
       "2026-01-01",
     );
+    expect(next.reviewLevel).toBe(2);
     expect(next.intervalDays).toBe(3);
     expect(next.reviewDueOn).toBe("2026-01-04");
   });
 
   it("multiplies existing interval on success", () => {
     const next = applyReviewResult(
-      { intervalDays: 3, reviewDueOn: "2026-01-04" },
+      {
+        reviewLevel: 2,
+        intervalDays: 3,
+        lastReviewedOn: "2026-01-01",
+        reviewDueOn: "2026-01-04",
+      },
       true,
       2.5,
       "2026-01-04",
     );
+    expect(next.reviewLevel).toBe(3);
     expect(next.intervalDays).toBe(8);
     expect(next.reviewDueOn).toBe("2026-01-12");
   });

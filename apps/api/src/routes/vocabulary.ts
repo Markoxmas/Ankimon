@@ -15,6 +15,10 @@ const vocabularyQuerySchema = z.object({
   languageId: z.string().uuid(),
 });
 
+function defaultCreatedOn(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function toVocabularyDto(row: typeof vocabularyItems.$inferSelect) {
   return vocabularyItemSchema.parse({
     id: row.id,
@@ -122,6 +126,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
         foreignText: parsed.data.foreign,
         nativeText: parsed.data.native,
         sentence: parsed.data.sentence ?? null,
+        createdOn: parsed.data.createdOn ?? defaultCreatedOn(),
       })
       .returning();
 

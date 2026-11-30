@@ -42,7 +42,8 @@ export async function clearSessionCookie(
   reply: FastifyReply,
   token: string | undefined,
 ) {
-  reply.clearCookie(AUTH_COOKIE_NAME, { path: "/" });
+  const { httpOnly, sameSite, secure, path } = sessionCookieOptions();
+  reply.clearCookie(AUTH_COOKIE_NAME, { httpOnly, sameSite, secure, path });
   if (!token) return;
   const tokenHash = hashSessionToken(token);
   await db.delete(authSessions).where(eq(authSessions.tokenHash, tokenHash));

@@ -76,6 +76,7 @@ describe.skipIf(!dbAvailable)("Script track", () => {
         foreign: "neko",
         writing: "猫",
         native: "cat",
+        createdOn: "2025-12-31",
       },
     });
     expect(created.statusCode).toBe(201);

@@ -2,15 +2,13 @@ import { DEFAULT_INTERVAL_EASE_FACTOR, DEFAULT_MAX_NEW_PER_DAY } from "./reviewS
 import {
   addCalendarDays,
   applyReviewResult,
-  countNewWordsForDay,
-  effectiveMaxNewPerDay,
-  totalDailyReviewCount,
   type VocabularyScheduleState,
 } from "./scheduling";
+import { pickForeignReviewQueue } from "./foreignReviewQueue";
 
 export type SimVocabularyItem = VocabularyScheduleState & {
   id: string;
-  createdAt: string;
+  createdOn: string;
 };
 
 export type DailyReviewPick = {
@@ -30,32 +28,36 @@ export function pickDailyReviewCandidates(
   maxNewPerDay: number,
   orderNewItems: (pool: SimVocabularyItem[]) => SimVocabularyItem[] = stableNewOrder,
 ): DailyReviewPick {
-  const due = items
-    .filter(
-      (item) =>
-        item.reviewDueOn !== null && item.reviewDueOn <= reviewDate,
-    )
-    .sort((a, b) => {
-      const byDue = (a.reviewDueOn ?? "").localeCompare(b.reviewDueOn ?? "");
-      if (byDue !== 0) {
-        return byDue;
-      }
-      return a.createdAt.localeCompare(b.createdAt);
-    });
+  const picked = pickForeignReviewQueue(
+    items.map((item) => ({
+      id: item.id,
+      createdOn: item.createdOn,
+      reviewLevel: item.reviewLevel,
+      intervalDays: item.intervalDays,
+      lastReviewedOn: item.lastReviewedOn,
+    })),
+    reviewDate,
+    maxNewPerDay,
+  );
 
-  const unreviewed = items.filter((item) => item.reviewDueOn === null);
-  const effectiveMaxNew = effectiveMaxNewPerDay(due.length, maxNewPerDay);
-  const newCap = countNewWordsForDay(unreviewed.length, effectiveMaxNew);
-  const newItems = orderNewItems(unreviewed).slice(0, newCap);
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const due = [
+    ...picked.successfulDue,
+    ...picked.failedDue,
+  ]
+    .map((entry) => itemById.get(entry.id))
+    .filter((item): item is SimVocabularyItem => item !== undefined);
+
+  const newItems = orderNewItems(
+    picked.newItems
+      .map((entry) => itemById.get(entry.id))
+      .filter((item): item is SimVocabularyItem => item !== undefined),
+  );
 
   return {
     due,
     newItems,
-    totalCount: totalDailyReviewCount(
-      due.length,
-      unreviewed.length,
-      maxNewPerDay,
-    ),
+    totalCount: picked.totalCount,
   };
 }
 
@@ -88,11 +90,13 @@ export type ReviewScheduleSimulationOptions = {
   collectDailyStats?: boolean;
 };
 
-function createDeck(wordCount: number): SimVocabularyItem[] {
+function createDeck(wordCount: number, createdOn: string): SimVocabularyItem[] {
   return Array.from({ length: wordCount }, (_, index) => ({
     id: `word-${String(index).padStart(4, "0")}`,
-    createdAt: `2026-01-01T00:00:0${index % 10}Z`,
-    intervalDays: 0,
+    createdOn,
+    reviewLevel: 1,
+    intervalDays: 1,
+    lastReviewedOn: null,
     reviewDueOn: null,
   }));
 }
@@ -111,7 +115,8 @@ export function simulateReviewSchedule(
     collectDailyStats = false,
   } = options;
 
-  const deck = createDeck(wordCount);
+  const deckCreatedOn = addCalendarDays(startDate, -1);
+  const deck = createDeck(wordCount, deckCreatedOn);
   let reviewDate = startDate;
   let totalReviews = 0;
   let correctReviews = 0;
@@ -138,14 +143,18 @@ export function simulateReviewSchedule(
 
       const next = applyReviewResult(
         {
+          reviewLevel: card.reviewLevel,
           intervalDays: card.intervalDays,
+          lastReviewedOn: card.lastReviewedOn,
           reviewDueOn: card.reviewDueOn,
         },
         correct,
         easeFactor,
         reviewDate,
       );
+      card.reviewLevel = next.reviewLevel;
       card.intervalDays = next.intervalDays;
+      card.lastReviewedOn = next.lastReviewedOn;
       card.reviewDueOn = next.reviewDueOn;
 
       totalReviews += 1;
@@ -157,7 +166,7 @@ export function simulateReviewSchedule(
     reviewDate = addCalendarDays(reviewDate, 1);
   }
 
-  const wordsStillNew = deck.filter((item) => item.reviewDueOn === null).length;
+  const wordsStillNew = deck.filter((item) => item.lastReviewedOn === null).length;
   const lastQueue = pickDailyReviewCandidates(
     deck,
     addCalendarDays(reviewDate, -1),

@@ -13,23 +13,25 @@ import {
   type ReviewScheduleDailyStat,
   type ReviewScheduleSimulationOptions,
   type ReviewScheduleSimulationResult,
+  type SimVocabularyItem,
 } from "./reviewSimulation";
 
-export type SimVocabularyWithScript = {
-  id: string;
-  createdAt: string;
-  intervalDays: number;
-  reviewDueOn: string | null;
+export type SimVocabularyWithScript = SimVocabularyItem & {
   scriptIntervalDays: number | null;
   scriptReviewDueOn: string | null;
   scriptStudyFrom: string | null;
 };
 
-function createScriptDeck(wordCount: number): SimVocabularyWithScript[] {
+function createScriptDeck(
+  wordCount: number,
+  createdOn: string,
+): SimVocabularyWithScript[] {
   return Array.from({ length: wordCount }, (_, index) => ({
     id: `word-${String(index).padStart(4, "0")}`,
-    createdAt: `2026-01-01T00:00:0${index % 10}Z`,
-    intervalDays: 0,
+    createdOn,
+    reviewLevel: 1,
+    intervalDays: 1,
+    lastReviewedOn: null,
     reviewDueOn: null,
     scriptIntervalDays: null,
     scriptReviewDueOn: null,
@@ -75,7 +77,7 @@ export function simulateReviewScheduleWithScript(
     collectDailyStats = false,
   } = options;
 
-  const deck = createScriptDeck(wordCount);
+  const deck = createScriptDeck(wordCount, addCalendarDays(startDate, -1));
   let reviewDate = startDate;
   let totalReviews = 0;
   let correctReviews = 0;
@@ -110,14 +112,18 @@ export function simulateReviewScheduleWithScript(
 
       const next = applyReviewResult(
         {
+          reviewLevel: card.reviewLevel,
           intervalDays: card.intervalDays,
+          lastReviewedOn: card.lastReviewedOn,
           reviewDueOn: card.reviewDueOn,
         },
         correct,
         easeFactor,
         reviewDate,
       );
+      card.reviewLevel = next.reviewLevel;
       card.intervalDays = next.intervalDays;
+      card.lastReviewedOn = next.lastReviewedOn;
       card.reviewDueOn = next.reviewDueOn;
 
       if (
@@ -148,7 +154,9 @@ export function simulateReviewScheduleWithScript(
 
       const next = applyReviewResult(
         {
-          intervalDays: card.scriptIntervalDays,
+          reviewLevel: (card.scriptIntervalDays ?? 0) > 0 ? 2 : 1,
+          intervalDays: card.scriptIntervalDays ?? 1,
+          lastReviewedOn: null,
           reviewDueOn: card.scriptReviewDueOn,
         },
         correct,
@@ -167,7 +175,7 @@ export function simulateReviewScheduleWithScript(
     reviewDate = addCalendarDays(reviewDate, 1);
   }
 
-  const wordsStillNew = deck.filter((item) => item.reviewDueOn === null).length;
+  const wordsStillNew = deck.filter((item) => item.lastReviewedOn === null).length;
   const lastForeign = pickDailyReviewCandidates(
     deck,
     addCalendarDays(reviewDate, -1),

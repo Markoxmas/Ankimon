@@ -11,6 +11,7 @@ import type { FastifyInstance } from "fastify";
 import { applyScriptVocabularyReview } from "../review/applyScriptVocabularyReview.js";
 import { applyVocabularyReview } from "../review/applyVocabularyReview.js";
 import { buildDailyReviewQueue } from "../review/buildDailyReviewQueue.js";
+import { isDailyReviewComplete } from "../review/dailyReviewCompletion.js";
 import { buildScriptReviewQueue } from "../review/buildScriptReviewQueue.js";
 import { buildScriptStudyQueue } from "../review/buildScriptStudyQueue.js";
 
@@ -37,7 +38,17 @@ export async function registerReviewRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: "Language not found" });
     }
 
-    return reply.send(reviewQueueDtoSchema.parse(queue));
+    const dayComplete = await isDailyReviewComplete(
+      parsed.data.languageId,
+      reviewDate,
+    );
+
+    return reply.send(
+      reviewQueueDtoSchema.parse({
+        ...queue,
+        dayComplete,
+      }),
+    );
   });
 
   app.post("/api/review/:vocabularyId", async (request, reply) => {

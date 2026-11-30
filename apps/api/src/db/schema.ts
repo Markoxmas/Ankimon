@@ -40,7 +40,10 @@ export const vocabularyItems = pgTable("vocabulary_items", {
   foreignText: text("foreign_text").notNull(),
   nativeText: text("native_text").notNull(),
   sentence: text("sentence"),
-  intervalDays: integer("interval_days").notNull().default(0),
+  createdOn: date("created_on", { mode: "string" }).notNull(),
+  intervalDays: integer("interval_days").notNull().default(1),
+  reviewLevel: integer("review_level").notNull().default(1),
+  lastReviewedOn: date("last_reviewed_on", { mode: "string" }),
   reviewDueOn: date("review_due_on", { mode: "string" }),
   scriptIntervalDays: integer("script_interval_days"),
   scriptReviewDueOn: date("script_review_due_on", { mode: "string" }),
@@ -79,6 +82,17 @@ export const authLoginLockouts = pgTable("auth_login_lockouts", {
   clientKey: text("client_key").primaryKey(),
   failedAttempts: integer("failed_attempts").notNull().default(0),
   nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const dailyReviewCompletions = pgTable("daily_review_completions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  languageId: uuid("language_id")
+    .notNull()
+    .references(() => languages.id, { onDelete: "cascade" }),
+  reviewDate: date("review_date", { mode: "string" }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });

@@ -1,7 +1,11 @@
-import { intervalEaseFactorSchema } from "./reviewSettings";
+import { vocabularyNextReviewOn } from "./foreignReviewQueue";
+import { applyVocabularyReviewState } from "./vocabularyReview";
 
 export type VocabularyScheduleState = {
+  reviewLevel: number;
   intervalDays: number;
+  lastReviewedOn: string | null;
+  /** Next scheduled review (derived). */
   reviewDueOn: string | null;
 };
 
@@ -22,7 +26,7 @@ export function addCalendarDays(isoDate: string, days: number): string {
   return utc.toISOString().slice(0, 10);
 }
 
-/** After a review: fail → 1 day; pass → ceil(interval × ease), at least 1. */
+/** After a review: updates level, interval, and lastReviewedOn. */
 export function applyReviewResult(
   state: VocabularyScheduleState,
   correct: boolean,
@@ -30,21 +34,22 @@ export function applyReviewResult(
   reviewedOn: string,
 ): VocabularyScheduleState {
   const reviewedDate = assertIsoDate(reviewedOn);
-  const ease = intervalEaseFactorSchema.parse(easeFactor);
-
-  if (!correct) {
-    return {
-      intervalDays: 1,
-      reviewDueOn: addCalendarDays(reviewedDate, 1),
-    };
-  }
-
-  const baseInterval = state.intervalDays > 0 ? state.intervalDays : 1;
-  const nextInterval = Math.max(1, Math.ceil(baseInterval * ease));
+  const next = applyVocabularyReviewState(
+    {
+      reviewLevel: state.reviewLevel,
+      intervalDays: state.intervalDays,
+      lastReviewedOn: state.lastReviewedOn,
+    },
+    correct,
+    reviewedDate,
+    easeFactor,
+  );
 
   return {
-    intervalDays: nextInterval,
-    reviewDueOn: addCalendarDays(reviewedDate, nextInterval),
+    reviewLevel: next.reviewLevel,
+    intervalDays: next.intervalDays,
+    lastReviewedOn: next.lastReviewedOn,
+    reviewDueOn: vocabularyNextReviewOn(next.lastReviewedOn, next.intervalDays),
   };
 }
 

@@ -18,6 +18,11 @@ export const createVocabularyBodySchema = z.object({
   foreign: z.string().trim().min(1, "Foreign word is required").max(500),
   native: z.string().trim().min(1, "Native word is required").max(500),
   sentence: z.string().trim().max(2000).optional(),
+  /** Local calendar date when the word was added (defaults to server date). */
+  createdOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+    .optional(),
 });
 
 export type CreateVocabularyBody = z.infer<typeof createVocabularyBodySchema>;

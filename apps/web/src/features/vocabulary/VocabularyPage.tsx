@@ -3,6 +3,7 @@ import { filterVocabularyBySearch, getVocabularyListPrimary } from '@ankimon/sha
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppSelector } from '../../app/hooks'
+import { getLocalReviewDate } from '../review/getLocalReviewDate'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { useGetLanguagesQuery } from '../languages/languagesApi'
 import { selectSelectedLanguageId } from '../languages/selectSelectedLanguageId'
@@ -154,7 +155,10 @@ export function VocabularyPage() {
           language={language}
           onClose={() => setAddOpen(false)}
           onSubmit={async (body) => {
-            await createVocabulary(body).unwrap()
+            await createVocabulary({
+              ...body,
+              createdOn: getLocalReviewDate(),
+            }).unwrap()
           }}
         />
       ) : null}

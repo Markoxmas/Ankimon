@@ -219,6 +219,7 @@ async function main() {
       writing: word.writing,
       nativeText: word.nativeText,
       sentence: word.sentence ?? null,
+      createdOn: word.reviewDueOn === null ? TODAY : "2026-01-01",
       intervalDays: word.intervalDays,
       reviewDueOn: word.reviewDueOn,
       scriptIntervalDays: word.scriptIntervalDays,
