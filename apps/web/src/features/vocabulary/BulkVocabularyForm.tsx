@@ -7,6 +7,7 @@ import {
   type ParsedBulkVocabularyRow,
 } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
+import { plainTextInputProps } from '../../lib/plainTextInputProps'
 import { BulkValidationModal } from './BulkValidationModal'
 
 const fieldClass =
@@ -63,6 +64,7 @@ export function BulkVocabularyForm({
           rows={10}
           disabled={disabled}
           className={`${fieldClass} min-h-48 py-3`}
+          {...plainTextInputProps}
         />
       </form>
 

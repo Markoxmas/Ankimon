@@ -1,6 +1,7 @@
 import type { CreateVocabularyBody, LanguageDto } from '@ankimon/shared'
 import { getVocabularyFieldLabels } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
+import { plainTextInputProps } from '../../lib/plainTextInputProps'
 
 export type SingleVocabularyFormValues = {
   writing?: string
@@ -76,6 +77,7 @@ export function SingleVocabularyForm({
             onChange={(event) => setWriting(event.target.value)}
             className={fieldClass}
             disabled={disabled}
+            {...plainTextInputProps}
           />
         </label>
       ) : null}
@@ -88,6 +90,7 @@ export function SingleVocabularyForm({
           className={fieldClass}
           required
           disabled={disabled}
+          {...plainTextInputProps}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm text-slate-300">
@@ -99,6 +102,7 @@ export function SingleVocabularyForm({
           className={fieldClass}
           required
           disabled={disabled}
+          {...plainTextInputProps}
         />
       </label>
       <label className="flex flex-col gap-1 text-sm text-slate-300">
@@ -112,6 +116,7 @@ export function SingleVocabularyForm({
           rows={3}
           className={`${fieldClass} min-h-24 py-3`}
           disabled={disabled}
+          {...plainTextInputProps}
         />
       </label>
       {error ? <p className="text-sm text-red-400">{error}</p> : null}
