@@ -7,7 +7,10 @@ import {
   type ParsedBulkVocabularyRow,
 } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
-import { plainTextInputProps } from '../../lib/plainTextInputProps'
+import {
+  plainTextFormProps,
+  plainTextInputProps,
+} from '../../lib/plainTextInputProps'
 import { BulkValidationModal } from './BulkValidationModal'
 
 const fieldClass =
@@ -53,6 +56,7 @@ export function BulkVocabularyForm({
         id="bulk-vocab-form"
         className="flex flex-col gap-3"
         onSubmit={handleSubmit}
+        {...plainTextFormProps}
       >
         <label className="sr-only" htmlFor="bulk-vocab-text">
           Bulk vocabulary

@@ -1,7 +1,10 @@
 import type { CreateVocabularyBody, LanguageDto } from '@ankimon/shared'
 import { getVocabularyFieldLabels } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
-import { plainTextInputProps } from '../../lib/plainTextInputProps'
+import {
+  plainTextFormProps,
+  plainTextInputProps,
+} from '../../lib/plainTextInputProps'
 
 export type SingleVocabularyFormValues = {
   writing?: string
@@ -64,6 +67,7 @@ export function SingleVocabularyForm({
       id={formId}
       className="flex flex-col gap-3"
       onSubmit={handleSubmit}
+      {...plainTextFormProps}
     >
       {language.usesNativeScript ? (
         <label className="flex flex-col gap-1 text-sm text-slate-300">
