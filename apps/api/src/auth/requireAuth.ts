@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AUTH_COOKIE_NAME } from "./config.js";
-import { hasValidSession } from "./session.js";
+import { resolveSessionUserId } from "./session.js";
+import "./requestAuth.js";
 
 const PUBLIC_PREFIXES = ["/api/auth", "/api/health"];
 
@@ -17,9 +18,11 @@ export function registerAuthGuard(app: FastifyInstance) {
     if (isPublicRoute(request.url)) return;
 
     const token = request.cookies[AUTH_COOKIE_NAME];
-    const ok = await hasValidSession(token);
-    if (!ok) {
+    const userId = await resolveSessionUserId(token);
+    if (!userId) {
       return reply.status(401).send({ error: "unauthorized" });
     }
+
+    request.authUserId = userId;
   });
 }

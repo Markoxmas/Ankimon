@@ -5,10 +5,12 @@ import {
   updateLanguageBodySchema,
   vocabularyDisplayModeSchema,
 } from "@ankimon/shared";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { getAuthUserId } from "../auth/requestAuth.js";
 import { db } from "../db/drizzle.js";
 import { getPgErrorCode } from "../pgErrors.js";
+import { findLanguageForUser } from "../data/userScoped.js";
 import { languages } from "../db/schema.js";
 
 function toLanguageDto(row: typeof languages.$inferSelect) {
@@ -24,10 +26,12 @@ function toLanguageDto(row: typeof languages.$inferSelect) {
 }
 
 export async function registerLanguageRoutes(app: FastifyInstance) {
-  app.get("/api/languages", async (_request, reply) => {
+  app.get("/api/languages", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const rows = await db
       .select()
       .from(languages)
+      .where(eq(languages.userId, userId))
       .orderBy(asc(languages.name));
 
     return reply.send(
@@ -38,6 +42,7 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/languages", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = createLanguageBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -49,6 +54,7 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
       const [row] = await db
         .insert(languages)
         .values({
+          userId,
           name: parsed.data.name,
           usesNativeScript: parsed.data.usesNativeScript,
         })
@@ -65,6 +71,7 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/languages/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
     const parsed = updateLanguageBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -73,11 +80,7 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
       });
     }
 
-    const [existing] = await db
-      .select()
-      .from(languages)
-      .where(eq(languages.id, id))
-      .limit(1);
+    const existing = await findLanguageForUser(userId, id);
 
     if (!existing) {
       return reply.status(404).send({ error: "Language not found" });
@@ -98,18 +101,19 @@ export async function registerLanguageRoutes(app: FastifyInstance) {
         vocabularyDisplayMode:
           parsed.data.vocabularyDisplayMode ?? existing.vocabularyDisplayMode,
       })
-      .where(eq(languages.id, id))
+      .where(and(eq(languages.id, id), eq(languages.userId, userId)))
       .returning();
 
     return reply.send(toLanguageDto(row));
   });
 
   app.delete("/api/languages/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
 
     const [deleted] = await db
       .delete(languages)
-      .where(eq(languages.id, id))
+      .where(and(eq(languages.id, id), eq(languages.userId, userId)))
       .returning();
 
     if (!deleted) {

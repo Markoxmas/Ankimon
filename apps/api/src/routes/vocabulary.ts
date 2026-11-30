@@ -8,8 +8,13 @@ import {
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { getAuthUserId } from "../auth/requestAuth.js";
 import { db } from "../db/drizzle.js";
-import { languages, vocabularyItems } from "../db/schema.js";
+import {
+  findLanguageForUser,
+  findVocabularyForUser,
+} from "../data/userScoped.js";
+import { vocabularyItems } from "../db/schema.js";
 
 const vocabularyQuerySchema = z.object({
   languageId: z.string().uuid(),
@@ -33,11 +38,17 @@ function toVocabularyDto(row: typeof vocabularyItems.$inferSelect) {
 
 export async function registerVocabularyRoutes(app: FastifyInstance) {
   app.get("/api/vocabulary", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = vocabularyQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
         error: parsed.error.flatten().fieldErrors,
       });
+    }
+
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
     }
 
     const rows = await db
@@ -54,11 +65,17 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/vocabulary/duplicates", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = vocabularyDuplicatesQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
         error: parsed.error.flatten().fieldErrors,
       });
+    }
+
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
     }
 
     const rows = await db
@@ -80,13 +97,10 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/vocabulary/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
 
-    const [row] = await db
-      .select()
-      .from(vocabularyItems)
-      .where(eq(vocabularyItems.id, id))
-      .limit(1);
+    const row = await findVocabularyForUser(userId, id);
 
     if (!row) {
       return reply.status(404).send({ error: "Vocabulary not found" });
@@ -96,6 +110,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/vocabulary", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = createVocabularyBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -103,11 +118,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
       });
     }
 
-    const [language] = await db
-      .select()
-      .from(languages)
-      .where(eq(languages.id, parsed.data.languageId))
-      .limit(1);
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
 
     if (!language) {
       return reply.status(404).send({ error: "Language not found" });
@@ -134,6 +145,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/vocabulary/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
     const parsed = updateVocabularyBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -142,21 +154,13 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
       });
     }
 
-    const [existing] = await db
-      .select()
-      .from(vocabularyItems)
-      .where(eq(vocabularyItems.id, id))
-      .limit(1);
+    const existing = await findVocabularyForUser(userId, id);
 
     if (!existing) {
       return reply.status(404).send({ error: "Vocabulary not found" });
     }
 
-    const [language] = await db
-      .select()
-      .from(languages)
-      .where(eq(languages.id, existing.languageId))
-      .limit(1);
+    const language = await findLanguageForUser(userId, existing.languageId);
 
     if (!language) {
       return reply.status(404).send({ error: "Language not found" });
@@ -182,16 +186,15 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
   });
 
   app.delete("/api/vocabulary/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
 
-    const [deleted] = await db
-      .delete(vocabularyItems)
-      .where(eq(vocabularyItems.id, id))
-      .returning();
-
-    if (!deleted) {
+    const existing = await findVocabularyForUser(userId, id);
+    if (!existing) {
       return reply.status(404).send({ error: "Vocabulary not found" });
     }
+
+    await db.delete(vocabularyItems).where(eq(vocabularyItems.id, id));
 
     return reply.status(204).send();
   });

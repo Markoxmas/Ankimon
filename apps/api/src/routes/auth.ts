@@ -65,7 +65,7 @@ export async function registerAuthRoutes(app: FastifyInstance) {
     }
 
     await clearLoginFailures(clientKey);
-    await createSession(reply);
+    await createSession(reply, user.id);
     return reply.send({ authenticated: true as const });
   });
 

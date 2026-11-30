@@ -8,19 +8,20 @@ import {
   submitScriptReviewBodySchema,
 } from "@ankimon/shared";
 import type { FastifyInstance } from "fastify";
+import { getAuthUserId } from "../auth/requestAuth.js";
 import { applyScriptVocabularyReview } from "../review/applyScriptVocabularyReview.js";
 import { applyVocabularyReview } from "../review/applyVocabularyReview.js";
 import { buildDailyReviewQueue } from "../review/buildDailyReviewQueue.js";
 import { isDailyReviewComplete } from "../review/dailyReviewCompletion.js";
 import { buildScriptReviewQueue } from "../review/buildScriptReviewQueue.js";
 import { buildScriptStudyQueue } from "../review/buildScriptStudyQueue.js";
-
 function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
 export async function registerReviewRoutes(app: FastifyInstance) {
   app.get("/api/review/daily", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = reviewQueueQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -30,6 +31,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
 
     const reviewDate = parsed.data.date ?? todayUtcDate();
     const queue = await buildDailyReviewQueue(
+      userId,
       parsed.data.languageId,
       reviewDate,
     );
@@ -52,6 +54,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/review/:vocabularyId", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { vocabularyId } = request.params as { vocabularyId: string };
     const parsed = submitReviewBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -62,6 +65,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
 
     const reviewedOn = parsed.data.date ?? todayUtcDate();
     const result = await applyVocabularyReview(
+      userId,
       vocabularyId,
       parsed.data.correct,
       reviewedOn,
@@ -81,6 +85,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/script-study/daily", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = scriptReviewQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -90,6 +95,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
 
     const reviewDate = parsed.data.date ?? todayUtcDate();
     const queue = await buildScriptStudyQueue(
+      userId,
       parsed.data.languageId,
       reviewDate,
     );
@@ -102,6 +108,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/script-review/daily", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = scriptReviewQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -111,6 +118,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
 
     const reviewDate = parsed.data.date ?? todayUtcDate();
     const queue = await buildScriptReviewQueue(
+      userId,
       parsed.data.languageId,
       reviewDate,
     );
@@ -123,6 +131,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/script-review/:vocabularyId", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { vocabularyId } = request.params as { vocabularyId: string };
     const parsed = submitScriptReviewBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -133,6 +142,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
 
     const reviewedOn = parsed.data.date ?? todayUtcDate();
     const result = await applyScriptVocabularyReview(
+      userId,
       vocabularyId,
       parsed.data.correct,
       reviewedOn,

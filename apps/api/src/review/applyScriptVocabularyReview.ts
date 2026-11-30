@@ -4,20 +4,18 @@ import {
   scriptScheduleDtoSchema,
 } from "@ankimon/shared";
 import { eq } from "drizzle-orm";
+import { findLanguageForUser, findVocabularyForUser } from "../data/userScoped.js";
 import { db } from "../db/drizzle.js";
-import { languages, vocabularyItems } from "../db/schema.js";
+import { vocabularyItems } from "../db/schema.js";
 import { formatReviewDueOn } from "./formatReviewDueOn.js";
 
 export async function applyScriptVocabularyReview(
+  userId: string,
   vocabularyId: string,
   correct: boolean,
   reviewedOn: string,
 ) {
-  const [row] = await db
-    .select()
-    .from(vocabularyItems)
-    .where(eq(vocabularyItems.id, vocabularyId))
-    .limit(1);
+  const row = await findVocabularyForUser(userId, vocabularyId);
 
   if (!row) {
     return { ok: false as const, reason: "vocabulary_not_found" as const };
@@ -31,11 +29,7 @@ export async function applyScriptVocabularyReview(
     return { ok: false as const, reason: "script_track_not_started" as const };
   }
 
-  const [language] = await db
-    .select()
-    .from(languages)
-    .where(eq(languages.id, row.languageId))
-    .limit(1);
+  const language = await findLanguageForUser(userId, row.languageId);
 
   if (!language?.usesNativeScript) {
     return { ok: false as const, reason: "not_script_language" as const };

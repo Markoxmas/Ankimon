@@ -22,13 +22,14 @@ export function sessionCookieOptions() {
   };
 }
 
-export async function createSession(reply: FastifyReply) {
+export async function createSession(reply: FastifyReply, userId: string) {
   const now = new Date();
   const token = generateSessionToken();
   const tokenHash = hashSessionToken(token);
   const absoluteExpiresAt = absoluteSessionExpiry(now);
 
   await db.insert(authSessions).values({
+    userId,
     tokenHash,
     createdAt: now,
     lastActivityAt: now,
@@ -49,7 +50,11 @@ export async function clearSessionCookie(
   await db.delete(authSessions).where(eq(authSessions.tokenHash, tokenHash));
 }
 
-export async function touchSession(token: string): Promise<boolean> {
+export async function resolveSessionUserId(
+  token: string | undefined,
+): Promise<string | null> {
+  if (!token) return null;
+
   const tokenHash = hashSessionToken(token);
   const rows = await db
     .select()
@@ -58,7 +63,7 @@ export async function touchSession(token: string): Promise<boolean> {
     .limit(1);
 
   const row = rows[0];
-  if (!row) return false;
+  if (!row) return null;
 
   const now = new Date();
   const active = isSessionActive(
@@ -69,7 +74,7 @@ export async function touchSession(token: string): Promise<boolean> {
 
   if (!active) {
     await db.delete(authSessions).where(eq(authSessions.id, row.id));
-    return false;
+    return null;
   }
 
   await db
@@ -77,10 +82,10 @@ export async function touchSession(token: string): Promise<boolean> {
     .set({ lastActivityAt: now })
     .where(eq(authSessions.id, row.id));
 
-  return true;
+  return row.userId;
 }
 
 export async function hasValidSession(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
-  return touchSession(token);
+  const userId = await resolveSessionUserId(token);
+  return userId !== null;
 }

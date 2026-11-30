@@ -22,10 +22,11 @@ export async function isDailyReviewComplete(
 }
 
 export async function markDailyReviewCompleteIfQueueEmpty(
+  userId: string,
   languageId: string,
   reviewDate: string,
 ): Promise<void> {
-  const queue = await buildDailyReviewQueue(languageId, reviewDate);
+  const queue = await buildDailyReviewQueue(userId, languageId, reviewDate);
   if (!queue || queue.totalCount > 0) {
     return;
   }

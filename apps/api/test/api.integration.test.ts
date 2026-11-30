@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
 import { checkDbConnection } from "../src/db.js";
 import { bindAuthedInject } from "./authedInject.js";
-import { loginTestOwner } from "./authSession.js";
+import { loginSecondTestUser, loginTestOwner } from "./authSession.js";
 import { resetDb } from "./resetDb.js";
 
 const dbAvailable = await checkDbConnection();
@@ -63,6 +63,29 @@ describe.skipIf(!dbAvailable)("API integration", () => {
         payload: { name: "Korean" },
       });
       expect(res.statusCode).toBe(409);
+    });
+
+    it("isolates languages and vocabulary per user", async () => {
+      const languageId = await createLanguage("SharedName");
+
+      const tokenB = await loginSecondTestUser(app);
+      const injectB = bindAuthedInject(app, tokenB);
+
+      const listB = await injectB({ method: "GET", url: "/api/languages" });
+      expect(listB.json().items).toHaveLength(0);
+
+      const vocabB = await injectB({
+        method: "GET",
+        url: `/api/vocabulary?languageId=${languageId}`,
+      });
+      expect(vocabB.statusCode).toBe(404);
+
+      const sameName = await injectB({
+        method: "POST",
+        url: "/api/languages",
+        payload: { name: "SharedName" },
+      });
+      expect(sameName.statusCode).toBe(201);
     });
 
     it("rejects empty language name", async () => {

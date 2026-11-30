@@ -1,19 +1,17 @@
 import { isScriptReviewDue } from "@ankimon/shared";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { findLanguageForUser } from "../data/userScoped.js";
 import { db } from "../db/drizzle.js";
-import { languages, vocabularyItems } from "../db/schema.js";
+import { vocabularyItems } from "../db/schema.js";
 import { toScriptScheduleState } from "./formatScriptSchedule.js";
 import { toScriptQueueItem } from "./toScriptQueueItem.js";
 
 export async function buildScriptReviewQueue(
+  userId: string,
   languageId: string,
   reviewDate: string,
 ) {
-  const [language] = await db
-    .select()
-    .from(languages)
-    .where(eq(languages.id, languageId))
-    .limit(1);
+  const language = await findLanguageForUser(userId, languageId);
 
   if (!language) {
     return null;

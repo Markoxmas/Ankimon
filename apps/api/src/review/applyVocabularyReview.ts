@@ -7,31 +7,25 @@ import {
   vocabularyNextReviewOn,
 } from "@ankimon/shared";
 import { eq } from "drizzle-orm";
+import { findLanguageForUser, findVocabularyForUser } from "../data/userScoped.js";
 import { db } from "../db/drizzle.js";
-import { languages, vocabularyItems } from "../db/schema.js";
+import { vocabularyItems } from "../db/schema.js";
 import { formatReviewDueOn } from "./formatReviewDueOn.js";
 import { markDailyReviewCompleteIfQueueEmpty } from "./dailyReviewCompletion.js";
 
 export async function applyVocabularyReview(
+  userId: string,
   vocabularyId: string,
   correct: boolean,
   reviewedOn: string,
 ) {
-  const [row] = await db
-    .select()
-    .from(vocabularyItems)
-    .where(eq(vocabularyItems.id, vocabularyId))
-    .limit(1);
+  const row = await findVocabularyForUser(userId, vocabularyId);
 
   if (!row) {
     return { ok: false as const, reason: "vocabulary_not_found" as const };
   }
 
-  const [language] = await db
-    .select()
-    .from(languages)
-    .where(eq(languages.id, row.languageId))
-    .limit(1);
+  const language = await findLanguageForUser(userId, row.languageId);
 
   if (!language) {
     return { ok: false as const, reason: "language_not_found" as const };
@@ -81,7 +75,7 @@ export async function applyVocabularyReview(
     .where(eq(vocabularyItems.id, vocabularyId))
     .returning();
 
-  await markDailyReviewCompleteIfQueueEmpty(row.languageId, reviewedOn);
+  await markDailyReviewCompleteIfQueueEmpty(userId, row.languageId, reviewedOn);
 
   return {
     ok: true as const,

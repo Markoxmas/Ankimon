@@ -7,21 +7,31 @@ import { authLoginLockouts, authUsers } from "../src/db/schema.js";
 
 export const TEST_USERNAME = "testuser";
 export const TEST_PASSWORD = "testpass12";
+export const TEST_USERNAME_B = "testuserb";
+export const TEST_PASSWORD_B = "testpass34";
 
-export async function ensureTestAuthUser(): Promise<void> {
-  const username = normalizeAuthUsername(TEST_USERNAME);
+async function ensureAuthUser(username: string, password: string): Promise<void> {
+  const normalized = normalizeAuthUsername(username);
   const existing = await db
     .select({ id: authUsers.id })
     .from(authUsers)
-    .where(eq(authUsers.username, username))
+    .where(eq(authUsers.username, normalized))
     .limit(1);
 
   if (existing[0]) {
     return;
   }
 
-  const passwordHash = await hashPassword(TEST_PASSWORD);
-  await db.insert(authUsers).values({ username, passwordHash });
+  const passwordHash = await hashPassword(password);
+  await db.insert(authUsers).values({ username: normalized, passwordHash });
+}
+
+export async function ensureTestAuthUser(): Promise<void> {
+  await ensureAuthUser(TEST_USERNAME, TEST_PASSWORD);
+}
+
+export async function ensureSecondTestAuthUser(): Promise<void> {
+  await ensureAuthUser(TEST_USERNAME_B, TEST_PASSWORD_B);
 }
 
 export async function loginTestUser(app: FastifyInstance): Promise<string> {
@@ -34,6 +44,32 @@ export async function loginTestUser(app: FastifyInstance): Promise<string> {
     payload: {
       username: TEST_USERNAME,
       password: TEST_PASSWORD,
+    },
+  });
+  expectRequestOk(verify.statusCode, verify.body);
+
+  const cookieHeader = verify.headers["set-cookie"];
+  const raw = Array.isArray(cookieHeader) ? cookieHeader[0] : cookieHeader;
+  if (!raw) {
+    throw new Error("Missing session cookie after login");
+  }
+  const match = /ankimon_session=([^;]+)/.exec(raw);
+  if (!match?.[1]) {
+    throw new Error("Could not parse session cookie");
+  }
+  return match[1];
+}
+
+export async function loginSecondTestUser(app: FastifyInstance): Promise<string> {
+  await ensureSecondTestAuthUser();
+  await db.delete(authLoginLockouts);
+
+  const verify = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: {
+      username: TEST_USERNAME_B,
+      password: TEST_PASSWORD_B,
     },
   });
   expectRequestOk(verify.statusCode, verify.body);

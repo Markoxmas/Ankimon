@@ -6,6 +6,7 @@ import {
   real,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -13,23 +14,41 @@ import {
   DEFAULT_MAX_NEW_PER_DAY,
 } from "@ankimon/shared";
 
-export const languages = pgTable("languages", {
+export const authUsers = pgTable("auth_users", {
   id: uuid("id").defaultRandom().primaryKey(),
-  name: text("name").notNull().unique(),
-  usesNativeScript: boolean("uses_native_script").notNull().default(false),
-  vocabularyDisplayMode: text("vocabulary_display_mode")
-    .notNull()
-    .default("script"),
-  maxNewPerDay: integer("max_new_per_day")
-    .notNull()
-    .default(DEFAULT_MAX_NEW_PER_DAY),
-  intervalEaseFactor: real("interval_ease_factor")
-    .notNull()
-    .default(DEFAULT_INTERVAL_EASE_FACTOR),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
+
+export const languages = pgTable(
+  "languages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    usesNativeScript: boolean("uses_native_script").notNull().default(false),
+    vocabularyDisplayMode: text("vocabulary_display_mode")
+      .notNull()
+      .default("script"),
+    maxNewPerDay: integer("max_new_per_day")
+      .notNull()
+      .default(DEFAULT_MAX_NEW_PER_DAY),
+    intervalEaseFactor: real("interval_ease_factor")
+      .notNull()
+      .default(DEFAULT_INTERVAL_EASE_FACTOR),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("languages_user_id_name_unique").on(table.userId, table.name),
+  ],
+);
 
 export const vocabularyItems = pgTable("vocabulary_items", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -69,15 +88,6 @@ export const grammarNotes = pgTable("grammar_notes", {
     .notNull(),
 });
 
-export const authUsers = pgTable("auth_users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  username: text("username").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
-
 export const authLoginLockouts = pgTable("auth_login_lockouts", {
   clientKey: text("client_key").primaryKey(),
   failedAttempts: integer("failed_attempts").notNull().default(0),
@@ -99,6 +109,9 @@ export const dailyReviewCompletions = pgTable("daily_review_completions", {
 
 export const authSessions = pgTable("auth_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
   tokenHash: text("token_hash").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()

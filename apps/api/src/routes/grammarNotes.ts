@@ -6,10 +6,15 @@ import {
   reorderGrammarNotesBodySchema,
   updateGrammarNoteBodySchema,
 } from "@ankimon/shared";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { getAuthUserId } from "../auth/requestAuth.js";
 import { db } from "../db/drizzle.js";
-import { grammarNotes, languages } from "../db/schema.js";
+import {
+  findGrammarNoteForUser,
+  findLanguageForUser,
+} from "../data/userScoped.js";
+import { grammarNotes } from "../db/schema.js";
 
 function toGrammarNoteDto(row: typeof grammarNotes.$inferSelect) {
   return grammarNoteSchema.parse({
@@ -25,11 +30,17 @@ function toGrammarNoteDto(row: typeof grammarNotes.$inferSelect) {
 
 export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   app.get("/api/grammar-notes", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = grammarNoteQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       return reply.status(400).send({
         error: parsed.error.flatten().fieldErrors,
       });
+    }
+
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
     }
 
     const rows = await db
@@ -46,13 +57,10 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/grammar-notes/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
 
-    const [row] = await db
-      .select()
-      .from(grammarNotes)
-      .where(eq(grammarNotes.id, id))
-      .limit(1);
+    const row = await findGrammarNoteForUser(userId, id);
 
     if (!row) {
       return reply.status(404).send({ error: "Note not found" });
@@ -62,6 +70,7 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/grammar-notes", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = createGrammarNoteBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -69,11 +78,7 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
       });
     }
 
-    const [language] = await db
-      .select()
-      .from(languages)
-      .where(eq(languages.id, parsed.data.languageId))
-      .limit(1);
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
 
     if (!language) {
       return reply.status(404).send({ error: "Language not found" });
@@ -102,11 +107,17 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/grammar-notes/reorder", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const parsed = reorderGrammarNotesBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
         error: parsed.error.flatten().fieldErrors,
       });
+    }
+
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
     }
 
     const rows = await db
@@ -148,6 +159,7 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/grammar-notes/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
     const parsed = updateGrammarNoteBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -156,11 +168,7 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
       });
     }
 
-    const [existing] = await db
-      .select()
-      .from(grammarNotes)
-      .where(eq(grammarNotes.id, id))
-      .limit(1);
+    const existing = await findGrammarNoteForUser(userId, id);
 
     if (!existing) {
       return reply.status(404).send({ error: "Note not found" });
@@ -180,16 +188,15 @@ export async function registerGrammarNoteRoutes(app: FastifyInstance) {
   });
 
   app.delete("/api/grammar-notes/:id", async (request, reply) => {
+    const userId = getAuthUserId(request);
     const { id } = request.params as { id: string };
 
-    const [deleted] = await db
-      .delete(grammarNotes)
-      .where(eq(grammarNotes.id, id))
-      .returning();
-
-    if (!deleted) {
+    const existing = await findGrammarNoteForUser(userId, id);
+    if (!existing) {
       return reply.status(404).send({ error: "Note not found" });
     }
+
+    await db.delete(grammarNotes).where(eq(grammarNotes.id, id));
 
     return reply.status(204).send();
   });
