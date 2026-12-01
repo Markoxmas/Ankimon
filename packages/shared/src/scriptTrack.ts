@@ -35,8 +35,8 @@ export function scriptTrackUnlockSchedule(
 } {
   return {
     scriptIntervalDays: 0,
-    scriptStudyFrom: addCalendarDays(reviewedOn, 1),
-    scriptReviewDueOn: addCalendarDays(reviewedOn, 2),
+    scriptStudyFrom: reviewedOn,
+    scriptReviewDueOn: addCalendarDays(reviewedOn, 1),
   };
 }
 

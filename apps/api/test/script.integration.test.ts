@@ -86,29 +86,29 @@ describe.skipIf(!dbAvailable)("Script track", () => {
 
     const studyDay = await inject({
       method: "GET",
-      url: `/api/script-study/daily?languageId=${languageId}&date=2026-01-13`,
+      url: `/api/script-study/daily?languageId=${languageId}&date=2026-01-12`,
     });
     expect(studyDay.json().totalCount).toBe(1);
     expect(studyDay.json().items[0].writing).toBe("猫");
 
     const reviewBefore = await inject({
       method: "GET",
-      url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-13`,
+      url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-12`,
     });
     expect(reviewBefore.json().totalCount).toBe(0);
 
     const testDay = await inject({
       method: "GET",
-      url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-14`,
+      url: `/api/script-review/daily?languageId=${languageId}&date=2026-01-13`,
     });
     expect(testDay.json().totalCount).toBe(1);
 
     const rated = await inject({
       method: "POST",
       url: `/api/script-review/${vocabularyId}`,
-      payload: { correct: true, date: "2026-01-14" },
+      payload: { correct: true, date: "2026-01-13" },
     });
     expect(rated.json().scriptIntervalDays).toBe(3);
-    expect(rated.json().scriptReviewDueOn).toBe("2026-01-17");
+    expect(rated.json().scriptReviewDueOn).toBe("2026-01-16");
   });
 });
