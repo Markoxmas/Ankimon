@@ -8,7 +8,10 @@ import {
   useGetDailyScriptReviewQueueQuery,
   useGetDailyScriptStudyQueueQuery,
 } from '../features/review/reviewApi'
-import { useGetVocabularyQuery } from '../features/vocabulary/vocabularyApi'
+import {
+  useGetVocabularyPipelineStatsQuery,
+  useGetVocabularyQuery,
+} from '../features/vocabulary/vocabularyApi'
 
 export function HomePage() {
   const selectedLanguageId = useAppSelector(selectSelectedLanguageId)
@@ -21,6 +24,14 @@ export function HomePage() {
     isLoading: vocabLoading,
     isError: vocabError,
   } = useGetVocabularyQuery(selectedLanguageId ?? '', {
+    skip: !selectedLanguageId,
+  })
+
+  const {
+    data: pipelineStats,
+    isLoading: pipelineLoading,
+    isError: pipelineError,
+  } = useGetVocabularyPipelineStatsQuery(selectedLanguageId ?? '', {
     skip: !selectedLanguageId,
   })
 
@@ -202,6 +213,56 @@ export function HomePage() {
                   : `${countLabel} in your list`}
             </p>
           </Link>
+
+          <div className="rounded-2xl border border-border bg-surface-raised p-5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Foreign review pipeline · {language.name}
+            </p>
+            {pipelineLoading ? (
+              <p className="mt-3 text-sm text-slate-400">Loading pipeline…</p>
+            ) : null}
+            {pipelineError ? (
+              <p className="mt-3 text-sm text-red-400">
+                Could not load pipeline stats.
+              </p>
+            ) : null}
+            {!pipelineLoading && !pipelineError && pipelineStats ? (
+              <ul className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
+                {pipelineStats.total === 0 ? (
+                  <li className="text-slate-500">No vocabulary yet.</li>
+                ) : (
+                  <>
+                    {pipelineStats.neverReviewed > 0 ? (
+                      <li className="flex justify-between gap-4">
+                        <span className="text-slate-400">Not reviewed yet</span>
+                        <span className="tabular-nums font-medium text-white">
+                          {pipelineStats.neverReviewed}
+                        </span>
+                      </li>
+                    ) : null}
+                    {pipelineStats.byIntervalDays.map((bucket) => (
+                      <li
+                        key={bucket.intervalDays}
+                        className="flex justify-between gap-4"
+                      >
+                        <span className="text-slate-400">
+                          {bucket.intervalDays === 1
+                            ? '1-day interval'
+                            : `${bucket.intervalDays}-day interval`}
+                        </span>
+                        <span className="tabular-nums font-medium text-white">
+                          {bucket.count}
+                        </span>
+                      </li>
+                    ))}
+                  </>
+                )}
+              </ul>
+            ) : null}
+            <p className="mt-3 text-xs text-slate-500">
+              Counts by foreign review spacing after at least one rating.
+            </p>
+          </div>
         </div>
       )}
     </section>

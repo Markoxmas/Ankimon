@@ -7,6 +7,7 @@ import type {
 } from '@ankimon/shared'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { apiBaseQuery } from '../../app/apiBaseQuery'
+import { vocabularyApi } from '../vocabulary/vocabularyApi'
 import { getLocalReviewDate } from './getLocalReviewDate'
 
 type DailyReviewArgs = {
@@ -51,6 +52,14 @@ export const reviewApi = createApi({
           id: `${arg.languageId}-${arg.date ?? getLocalReviewDate()}`,
         },
       ],
+      async onQueryStarted({ languageId }, { dispatch, queryFulfilled }) {
+        await queryFulfilled
+        dispatch(
+          vocabularyApi.util.invalidateTags([
+            { type: 'VocabularyPipeline', id: languageId },
+          ]),
+        )
+      },
     }),
     getDailyScriptStudyQueue: builder.query<ScriptStudyQueueDto, DailyReviewArgs>(
       {

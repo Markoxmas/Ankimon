@@ -3,6 +3,7 @@ import type {
   UpdateVocabularyBody,
   VocabularyDto,
   VocabularyListDto,
+  VocabularyPipelineStatsDto,
 } from '@ankimon/shared'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { apiBaseQuery } from '../../app/apiBaseQuery'
@@ -10,8 +11,18 @@ import { apiBaseQuery } from '../../app/apiBaseQuery'
 export const vocabularyApi = createApi({
   reducerPath: 'vocabularyApi',
   baseQuery: apiBaseQuery,
-  tagTypes: ['Vocabulary'],
+  tagTypes: ['Vocabulary', 'VocabularyPipeline'],
   endpoints: (builder) => ({
+    getVocabularyPipelineStats: builder.query<
+      VocabularyPipelineStatsDto,
+      string
+    >({
+      query: (languageId) =>
+        `/vocabulary/pipeline-stats?languageId=${encodeURIComponent(languageId)}`,
+      providesTags: (_result, _error, languageId) => [
+        { type: 'VocabularyPipeline', id: languageId },
+      ],
+    }),
     getVocabulary: builder.query<VocabularyDto[], string>({
       query: (languageId) =>
         `/vocabulary?languageId=${encodeURIComponent(languageId)}`,
@@ -52,6 +63,7 @@ export const vocabularyApi = createApi({
       }),
       invalidatesTags: (_result, _error, body) => [
         { type: 'Vocabulary', id: `LIST-${body.languageId}` },
+        { type: 'VocabularyPipeline', id: body.languageId },
       ],
     }),
     updateVocabulary: builder.mutation<
@@ -68,6 +80,7 @@ export const vocabularyApi = createApi({
           ? [
               { type: 'Vocabulary', id },
               { type: 'Vocabulary', id: `LIST-${result.languageId}` },
+              { type: 'VocabularyPipeline', id: result.languageId },
             ]
           : [{ type: 'Vocabulary', id }],
     }),
@@ -82,12 +95,14 @@ export const vocabularyApi = createApi({
       invalidatesTags: (_result, _error, { id, languageId }) => [
         { type: 'Vocabulary', id },
         { type: 'Vocabulary', id: `LIST-${languageId}` },
+        { type: 'VocabularyPipeline', id: languageId },
       ],
     }),
   }),
 })
 
 export const {
+  useGetVocabularyPipelineStatsQuery,
   useGetVocabularyQuery,
   useGetVocabularyItemQuery,
   useLazyGetVocabularyDuplicatesQuery,
