@@ -11,7 +11,7 @@ import { findLanguageForUser, findVocabularyForUser } from "../data/userScoped.j
 import { db } from "../db/drizzle.js";
 import { vocabularyItems } from "../db/schema.js";
 import { formatReviewDueOn } from "./formatReviewDueOn.js";
-import { markDailyReviewCompleteIfQueueEmpty } from "./dailyReviewCompletion.js";
+import { removeVocabularyFromDailySession } from "./dailyForeignReviewSession.js";
 
 export async function applyVocabularyReview(
   userId: string,
@@ -75,7 +75,12 @@ export async function applyVocabularyReview(
     .where(eq(vocabularyItems.id, vocabularyId))
     .returning();
 
-  await markDailyReviewCompleteIfQueueEmpty(userId, row.languageId, reviewedOn);
+  await removeVocabularyFromDailySession(
+    userId,
+    row.languageId,
+    reviewedOn,
+    vocabularyId,
+  );
 
   return {
     ok: true as const,

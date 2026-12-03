@@ -96,16 +96,51 @@ export const authLoginLockouts = pgTable("auth_login_lockouts", {
     .notNull(),
 });
 
-export const dailyReviewCompletions = pgTable("daily_review_completions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  languageId: uuid("language_id")
-    .notNull()
-    .references(() => languages.id, { onDelete: "cascade" }),
-  reviewDate: date("review_date", { mode: "string" }).notNull(),
-  completedAt: timestamp("completed_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const dailyForeignReviewSessions = pgTable(
+  "daily_foreign_review_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    languageId: uuid("language_id")
+      .notNull()
+      .references(() => languages.id, { onDelete: "cascade" }),
+    reviewDate: date("review_date", { mode: "string" }).notNull(),
+    status: text("status").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("daily_foreign_review_sessions_user_lang_date").on(
+      table.userId,
+      table.languageId,
+      table.reviewDate,
+    ),
+  ],
+);
+
+export const dailyForeignReviewQueueItems = pgTable(
+  "daily_foreign_review_queue_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => dailyForeignReviewSessions.id, { onDelete: "cascade" }),
+    vocabularyId: uuid("vocabulary_id")
+      .notNull()
+      .references(() => vocabularyItems.id, { onDelete: "cascade" }),
+    queueKind: text("queue_kind").notNull(),
+  },
+  (table) => [
+    unique("daily_foreign_review_queue_items_session_vocab").on(
+      table.sessionId,
+      table.vocabularyId,
+    ),
+  ],
+);
 
 export const authSessions = pgTable("auth_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),

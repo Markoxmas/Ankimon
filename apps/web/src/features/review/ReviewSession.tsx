@@ -22,11 +22,12 @@ type ReviewSessionProps = {
 }
 
 export function ReviewSession({ language, languageId }: ReviewSessionProps) {
-  const reviewDate = getLocalReviewDate()
+  const localReviewDate = getLocalReviewDate()
   const { data, isLoading, isError } = useGetDailyReviewQueueQuery({
     languageId,
-    date: reviewDate,
+    date: localReviewDate,
   })
+  const reviewDate = data?.date ?? localReviewDate
   const [submitReview, submitState] = useSubmitReviewMutation()
 
   const [sessionItems, setSessionItems] = useState<ReviewQueueItemDto[] | null>(

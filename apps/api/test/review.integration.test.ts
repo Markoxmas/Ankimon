@@ -102,6 +102,22 @@ describe.skipIf(!dbAvailable)("Review scheduling", () => {
       sameBody.items.some((item: { id: string }) => item.id === ids[1]),
     ).toBe(false);
 
+    let finishQueue = sameBody;
+    while (finishQueue.totalCount > 0) {
+      const nextId = finishQueue.items[0]!.id as string;
+      await inject({
+        method: "POST",
+        url: `/api/review/${nextId}`,
+        payload: { correct: true, date: REVIEW_DAY },
+      });
+      const refreshed = await inject({
+        method: "GET",
+        url: `/api/review/daily?languageId=${languageId}&date=${REVIEW_DAY}`,
+      });
+      finishQueue = refreshed.json();
+    }
+    expect(finishQueue.dayComplete).toBe(true);
+
     const nextDayQueue = await inject({
       method: "GET",
       url: `/api/review/daily?languageId=${languageId}&date=${NEXT_DAY}`,

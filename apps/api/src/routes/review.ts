@@ -11,10 +11,10 @@ import type { FastifyInstance } from "fastify";
 import { getAuthUserId } from "../auth/requestAuth.js";
 import { applyScriptVocabularyReview } from "../review/applyScriptVocabularyReview.js";
 import { applyVocabularyReview } from "../review/applyVocabularyReview.js";
-import { buildDailyReviewQueue } from "../review/buildDailyReviewQueue.js";
-import { isDailyReviewComplete } from "../review/dailyReviewCompletion.js";
+import { buildQueueFromDailySession } from "../review/dailyForeignReviewSession.js";
 import { buildScriptReviewQueue } from "../review/buildScriptReviewQueue.js";
 import { buildScriptStudyQueue } from "../review/buildScriptStudyQueue.js";
+
 function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -30,7 +30,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
     }
 
     const reviewDate = parsed.data.date ?? todayUtcDate();
-    const queue = await buildDailyReviewQueue(
+    const queue = await buildQueueFromDailySession(
       userId,
       parsed.data.languageId,
       reviewDate,
@@ -40,17 +40,7 @@ export async function registerReviewRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: "Language not found" });
     }
 
-    const dayComplete = await isDailyReviewComplete(
-      parsed.data.languageId,
-      reviewDate,
-    );
-
-    return reply.send(
-      reviewQueueDtoSchema.parse({
-        ...queue,
-        dayComplete,
-      }),
-    );
+    return reply.send(reviewQueueDtoSchema.parse(queue));
   });
 
   app.post("/api/review/:vocabularyId", async (request, reply) => {
