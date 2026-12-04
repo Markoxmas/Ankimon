@@ -4,11 +4,12 @@ import { filterVocabularyBySearch, vocabularyMatchesSearch } from "./vocabulary"
 const item = { foreign: "Neko", native: "cat" };
 
 describe("vocabularyMatchesSearch", () => {
-  it("matches foreign or native exactly, case-insensitive", () => {
+  it("matches foreign or native substrings, case-insensitive", () => {
     expect(vocabularyMatchesSearch(item, "neko")).toBe(true);
     expect(vocabularyMatchesSearch(item, "CAT")).toBe(true);
     expect(vocabularyMatchesSearch(item, "Neko")).toBe(true);
-    expect(vocabularyMatchesSearch(item, "nek")).toBe(false);
+    expect(vocabularyMatchesSearch(item, "nek")).toBe(true);
+    expect(vocabularyMatchesSearch(item, "at")).toBe(true);
     expect(vocabularyMatchesSearch(item, "kitten")).toBe(false);
   });
 
