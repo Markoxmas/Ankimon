@@ -12,6 +12,7 @@ export * from "./scriptQueue";
 export * from "./scriptReviewSimulation";
 export * from "./vocabulary";
 export * from "./vocabularyPipelineStats";
+export * from "./vocabularyPracticeWords";
 export * from "./grammarNote";
 export * from "./vocabularyBulk";
 export * from "./vocabularyDisplayMode";

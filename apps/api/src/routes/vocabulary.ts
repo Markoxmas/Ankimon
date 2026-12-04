@@ -1,11 +1,13 @@
 import {
   buildVocabularyPipelineStats,
+  buildVocabularyPracticeWords,
   createVocabularyBodySchema,
   updateVocabularyBodySchema,
   vocabularyDuplicatesQuerySchema,
   vocabularyItemSchema,
   vocabularyListSchema,
   vocabularyPipelineStatsQuerySchema,
+  vocabularyPracticeWordsQuerySchema,
 } from "@ankimon/shared";
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -91,6 +93,35 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
     const stats = buildVocabularyPipelineStats(parsed.data.languageId, rows);
 
     return reply.send(stats);
+  });
+
+  app.get("/api/vocabulary/practice-words", async (request, reply) => {
+    const userId = getAuthUserId(request);
+    const parsed = vocabularyPracticeWordsQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: parsed.error.flatten().fieldErrors,
+      });
+    }
+
+    const language = await findLanguageForUser(userId, parsed.data.languageId);
+    if (!language) {
+      return reply.status(404).send({ error: "Language not found" });
+    }
+
+    const rows = await db
+      .select({
+        foreign: vocabularyItems.foreignText,
+        lastReviewedOn: vocabularyItems.lastReviewedOn,
+        intervalDays: vocabularyItems.intervalDays,
+      })
+      .from(vocabularyItems)
+      .where(eq(vocabularyItems.languageId, parsed.data.languageId))
+      .orderBy(asc(vocabularyItems.createdAt));
+
+    const words = buildVocabularyPracticeWords(parsed.data.languageId, rows);
+
+    return reply.send(words);
   });
 
   app.get("/api/vocabulary/duplicates", async (request, reply) => {

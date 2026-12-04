@@ -4,6 +4,7 @@ import type {
   VocabularyDto,
   VocabularyListDto,
   VocabularyPipelineStatsDto,
+  VocabularyPracticeWordsDto,
 } from '@ankimon/shared'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { apiBaseQuery } from '../../app/apiBaseQuery'
@@ -19,6 +20,16 @@ export const vocabularyApi = createApi({
     >({
       query: (languageId) =>
         `/vocabulary/pipeline-stats?languageId=${encodeURIComponent(languageId)}`,
+      providesTags: (_result, _error, languageId) => [
+        { type: 'VocabularyPipeline', id: languageId },
+      ],
+    }),
+    getVocabularyPracticeWords: builder.query<
+      VocabularyPracticeWordsDto,
+      string
+    >({
+      query: (languageId) =>
+        `/vocabulary/practice-words?languageId=${encodeURIComponent(languageId)}`,
       providesTags: (_result, _error, languageId) => [
         { type: 'VocabularyPipeline', id: languageId },
       ],
@@ -103,6 +114,7 @@ export const vocabularyApi = createApi({
 
 export const {
   useGetVocabularyPipelineStatsQuery,
+  useGetVocabularyPracticeWordsQuery,
   useGetVocabularyQuery,
   useGetVocabularyItemQuery,
   useLazyGetVocabularyDuplicatesQuery,

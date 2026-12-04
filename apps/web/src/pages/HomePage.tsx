@@ -8,6 +8,7 @@ import {
   useGetDailyScriptReviewQueueQuery,
   useGetDailyScriptStudyQueueQuery,
 } from '../features/review/reviewApi'
+import { CopyPracticeWordsButton } from '../features/vocabulary/CopyPracticeWordsButton'
 import {
   useGetVocabularyPipelineStatsQuery,
   useGetVocabularyQuery,
@@ -262,6 +263,9 @@ export function HomePage() {
             <p className="mt-3 text-xs text-slate-500">
               Counts by foreign review spacing after at least one rating.
             </p>
+            {selectedLanguageId ? (
+              <CopyPracticeWordsButton languageId={selectedLanguageId} />
+            ) : null}
           </div>
         </div>
       )}
