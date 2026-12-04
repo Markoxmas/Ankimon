@@ -9,6 +9,7 @@ import {
   useGetDailyScriptStudyQueueQuery,
 } from '../features/review/reviewApi'
 import { CopyPracticeWordsButton } from '../features/vocabulary/CopyPracticeWordsButton'
+import { VocabularyFillInButtons } from '../features/vocabulary/VocabularyFillInButtons'
 import {
   useGetVocabularyPipelineStatsQuery,
   useGetVocabularyQuery,
@@ -267,6 +268,13 @@ export function HomePage() {
               <CopyPracticeWordsButton languageId={selectedLanguageId} />
             ) : null}
           </div>
+
+          <VocabularyFillInButtons
+            items={items}
+            usesNativeScript={language.usesNativeScript}
+            isLoading={vocabLoading}
+            isError={vocabError}
+          />
         </div>
       )}
     </section>

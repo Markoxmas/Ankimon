@@ -6,6 +6,7 @@ import { VocabularyPage } from './features/vocabulary/VocabularyPage'
 import { AppShell } from './layout/AppShell'
 import { GrammarDetailPage } from './pages/GrammarDetailPage'
 import { GrammarPage } from './pages/GrammarPage'
+import { FillInScriptPage } from './pages/FillInScriptPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ReviewPage } from './pages/ReviewPage'
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="script-study" element={<ScriptStudyPage />} />
           <Route path="script-review" element={<ScriptReviewPage />} />
           <Route path="vocabulary" element={<VocabularyPage />} />
+          <Route path="vocabulary/fill-script" element={<FillInScriptPage />} />
           <Route path="grammar" element={<GrammarPage />} />
           <Route path="grammar/:id" element={<GrammarDetailPage />} />
           <Route path="vocabulary/:id" element={<VocabularyDetailPage />} />
