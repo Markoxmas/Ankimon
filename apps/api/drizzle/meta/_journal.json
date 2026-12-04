@@ -85,6 +85,13 @@
       "when": 1733702400000,
       "tag": "0011_daily_foreign_review_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1733788800000,
+      "tag": "0012_vocabulary_notes",
+      "breakpoints": true
     }
   ]
 }

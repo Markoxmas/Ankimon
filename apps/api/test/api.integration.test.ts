@@ -130,7 +130,7 @@ describe.skipIf(!dbAvailable)("API integration", () => {
           languageId,
           foreign: "bonjour",
           native: "hello",
-          sentence: "Bonjour!",
+          notes: "Common greeting.",
         },
       });
       expect(created.statusCode).toBe(201);

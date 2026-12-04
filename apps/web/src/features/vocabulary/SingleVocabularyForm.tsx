@@ -10,7 +10,7 @@ export type SingleVocabularyFormValues = {
   writing?: string
   foreign: string
   native: string
-  sentence?: string
+  notes?: string
 }
 
 const fieldClass =
@@ -35,7 +35,7 @@ export function SingleVocabularyForm({
   const [writing, setWriting] = useState(initialValues?.writing ?? '')
   const [foreign, setForeign] = useState(initialValues?.foreign ?? '')
   const [native, setNative] = useState(initialValues?.native ?? '')
-  const [sentence, setSentence] = useState(initialValues?.sentence ?? '')
+  const [notes, setNotes] = useState(initialValues?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
@@ -58,7 +58,7 @@ export function SingleVocabularyForm({
       writing: writing.trim() || undefined,
       foreign: foreignTrimmed,
       native: nativeTrimmed,
-      sentence: sentence.trim() || undefined,
+      notes: notes.trim() || undefined,
     })
   }
 
@@ -111,12 +111,12 @@ export function SingleVocabularyForm({
       </label>
       <label className="flex flex-col gap-1 text-sm text-slate-300">
         <span>
-          {labels.sentence}{' '}
+          {labels.notes}{' '}
           <span className="text-slate-500">(optional)</span>
         </span>
         <textarea
-          value={sentence}
-          onChange={(event) => setSentence(event.target.value)}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
           rows={3}
           className={`${fieldClass} min-h-24 py-3`}
           disabled={disabled}

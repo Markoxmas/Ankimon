@@ -6,7 +6,7 @@ export const vocabularyItemSchema = z.object({
   writing: z.string().nullable(),
   foreign: z.string(),
   native: z.string(),
-  sentence: z.string().nullable(),
+  notes: z.string().nullable(),
   createdAt: z.string(),
 });
 
@@ -17,7 +17,7 @@ export const createVocabularyBodySchema = z.object({
   writing: z.string().trim().optional(),
   foreign: z.string().trim().min(1, "Foreign word is required").max(500),
   native: z.string().trim().min(1, "Native word is required").max(500),
-  sentence: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(2000).optional(),
   /** Local calendar date when the word was added (defaults to server date). */
   createdOn: z
     .string()
@@ -84,7 +84,7 @@ export function getVocabularyFieldLabels(usesNativeScript: boolean) {
   const shared = {
     foreign: "Foreign",
     native: "Native",
-    sentence: "Example sentence",
+    notes: "Notes",
   };
 
   if (usesNativeScript) {

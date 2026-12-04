@@ -58,7 +58,7 @@ export const vocabularyItems = pgTable("vocabulary_items", {
   writing: text("writing"),
   foreignText: text("foreign_text").notNull(),
   nativeText: text("native_text").notNull(),
-  sentence: text("sentence"),
+  notes: text("notes"),
   createdOn: date("created_on", { mode: "string" }).notNull(),
   intervalDays: integer("interval_days").notNull().default(1),
   reviewLevel: integer("review_level").notNull().default(1),

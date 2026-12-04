@@ -10,7 +10,7 @@ function toVocabularyFields(row: typeof vocabularyItems.$inferSelect) {
     writing: row.writing,
     foreign: row.foreignText,
     native: row.nativeText,
-    sentence: row.sentence,
+    notes: row.notes,
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -59,7 +59,7 @@ export function parseBulkVocabularyText(
     let script = "";
     let foreign = "";
     let native = "";
-    let sentence = "";
+    let notes = "";
 
     if (usesNativeScript) {
       if (fields.length < 3) {
@@ -74,7 +74,7 @@ export function parseBulkVocabularyText(
       script = fields[0] ?? "";
       foreign = fields[1] ?? "";
       native = fields[2] ?? "";
-      sentence =
+      notes =
         fields.length > 3 ? fields.slice(3).join(" ").trim() : "";
     } else if (fields.length < 2) {
       errors.push({
@@ -85,7 +85,7 @@ export function parseBulkVocabularyText(
     } else if (fields.length >= 3) {
       foreign = fields[0] ?? "";
       native = fields[1] ?? "";
-      sentence = fields.slice(2).join(" ").trim();
+      notes = fields.slice(2).join(" ").trim();
     } else {
       foreign = fields[0] ?? "";
       native = fields[1] ?? "";
@@ -104,8 +104,8 @@ export function parseBulkVocabularyText(
       errors.push({ lineNumber, message: "Foreign or native is too long." });
       continue;
     }
-    if (sentence.length > 2000) {
-      errors.push({ lineNumber, message: "Sentence is too long." });
+    if (notes.length > 2000) {
+      errors.push({ lineNumber, message: "Notes are too long." });
       continue;
     }
 
@@ -116,7 +116,7 @@ export function parseBulkVocabularyText(
         writing: usesNativeScript && script ? script : undefined,
         foreign,
         native,
-        sentence: sentence || undefined,
+        notes: notes || undefined,
       },
     });
   }

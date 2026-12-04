@@ -26,7 +26,7 @@ describe("parseBulkVocabularyText", () => {
       });
     });
 
-    it("parses optional sentence from extra bracket fields", () => {
+    it("parses optional notes from extra bracket fields", () => {
       const result = parseBulkVocabularyText(
         "<run><correr><I run every day>",
         langId,
@@ -34,7 +34,7 @@ describe("parseBulkVocabularyText", () => {
       );
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.rows[0].body.sentence).toBe("I run every day");
+        expect(result.rows[0].body.notes).toBe("I run every day");
       }
     });
 
@@ -80,7 +80,7 @@ describe("parseBulkVocabularyText", () => {
       }
     });
 
-    it("joins sentence from fields after the third", () => {
+    it("joins notes from fields after the third", () => {
       const result = parseBulkVocabularyText(
         "<食><ta><eat><example one><example two>",
         langId,
@@ -88,7 +88,7 @@ describe("parseBulkVocabularyText", () => {
       );
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.rows[0].body.sentence).toBe("example one example two");
+        expect(result.rows[0].body.notes).toBe("example one example two");
       }
     });
   });

@@ -35,7 +35,7 @@ function toVocabularyDto(row: typeof vocabularyItems.$inferSelect) {
     writing: row.writing,
     foreign: row.foreignText,
     native: row.nativeText,
-    sentence: row.sentence,
+    notes: row.notes,
     createdAt: row.createdAt.toISOString(),
   });
 }
@@ -196,7 +196,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
         writing,
         foreignText: parsed.data.foreign,
         nativeText: parsed.data.native,
-        sentence: parsed.data.sentence ?? null,
+        notes: parsed.data.notes ?? null,
         createdOn: parsed.data.createdOn ?? defaultCreatedOn(),
       })
       .returning();
@@ -237,7 +237,7 @@ export async function registerVocabularyRoutes(app: FastifyInstance) {
         writing,
         foreignText: parsed.data.foreign,
         nativeText: parsed.data.native,
-        sentence: parsed.data.sentence ?? null,
+        notes: parsed.data.notes ?? null,
       })
       .where(eq(vocabularyItems.id, id))
       .returning();

@@ -20,7 +20,7 @@ function toUpdateBody(body: CreateVocabularyBody): UpdateVocabularyBody {
     writing: body.writing,
     foreign: body.foreign,
     native: body.native,
-    sentence: body.sentence,
+    notes: body.notes,
   }
 }
 
@@ -172,7 +172,7 @@ export function VocabularyDetailPage() {
               writing: item.writing ?? undefined,
               foreign: item.foreign,
               native: item.native,
-              sentence: item.sentence ?? undefined,
+              notes: item.notes ?? undefined,
             }}
             onSubmit={(body) => {
               void handleSubmit(body)
@@ -227,10 +227,10 @@ export function VocabularyDetailPage() {
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
-              {labels.sentence}
+              {labels.notes}
             </dt>
             <dd className="mt-1 text-base text-slate-300">
-              {item.sentence?.trim() ? item.sentence : '—'}
+              {item.notes?.trim() ? item.notes : '—'}
             </dd>
           </div>
         </dl>

@@ -26,7 +26,7 @@ type SeedRow = {
   foreignText: string;
   writing: string;
   nativeText: string;
-  sentence?: string;
+  notes?: string;
   intervalDays: number;
   reviewDueOn: string | null;
   scriptIntervalDays: number | null;
@@ -40,7 +40,7 @@ const WORDS: SeedRow[] = [
     foreignText: "neko",
     writing: "猫",
     nativeText: "cat",
-    sentence: "Neko ga suki desu.",
+    notes: "Example: Neko ga suki desu.",
     intervalDays: 0,
     reviewDueOn: null,
     scriptIntervalDays: null,
@@ -218,7 +218,7 @@ async function main() {
       foreignText: word.foreignText,
       writing: word.writing,
       nativeText: word.nativeText,
-      sentence: word.sentence ?? null,
+      notes: word.notes ?? null,
       createdOn: word.reviewDueOn === null ? TODAY : "2026-01-01",
       intervalDays: word.intervalDays,
       reviewDueOn: word.reviewDueOn,

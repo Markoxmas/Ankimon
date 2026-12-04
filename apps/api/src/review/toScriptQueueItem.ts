@@ -12,7 +12,7 @@ export function toScriptQueueItem(
     writing: row.writing,
     foreign: row.foreignText,
     native: row.nativeText,
-    sentence: row.sentence,
+    notes: row.notes,
     createdAt: row.createdAt.toISOString(),
     scriptIntervalDays: row.scriptIntervalDays,
     scriptReviewDueOn: formatReviewDueOn(row.scriptReviewDueOn),
