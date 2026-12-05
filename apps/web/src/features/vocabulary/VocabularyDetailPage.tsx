@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useGetLanguagesQuery } from '../languages/languagesApi'
 import { DuplicateVocabularyModal } from './DuplicateVocabularyModal'
+import { VocabularyNotesMarkdown } from './VocabularyNotesMarkdown'
 import { SingleVocabularyForm } from './SingleVocabularyForm'
 import {
   useGetVocabularyItemQuery,
@@ -229,8 +230,12 @@ export function VocabularyDetailPage() {
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
               {labels.notes}
             </dt>
-            <dd className="mt-1 text-base text-slate-300">
-              {item.notes?.trim() ? item.notes : '—'}
+            <dd className="mt-1">
+              {item.notes?.trim() ? (
+                <VocabularyNotesMarkdown content={item.notes} />
+              ) : (
+                <span className="text-base text-slate-300">—</span>
+              )}
             </dd>
           </div>
         </dl>

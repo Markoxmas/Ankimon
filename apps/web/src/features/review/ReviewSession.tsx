@@ -1,6 +1,7 @@
 import type { LanguageDto, ReviewQueueItemDto } from '@ankimon/shared'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { VocabularyNotesMarkdown } from '../vocabulary/VocabularyNotesMarkdown'
 import { ReviewCompleteSummary } from './ReviewCompleteSummary'
 import { ReviewRatingButtons } from './ReviewRatingButtons'
 import {
@@ -225,8 +226,8 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
                 {notesVisible ? 'Hide notes' : 'Show notes'}
               </button>
               {notesVisible ? (
-                <div className="rounded-xl border border-border bg-surface-raised px-4 py-3 text-left text-sm leading-relaxed whitespace-pre-wrap text-slate-300">
-                  {currentNotes}
+                <div className="rounded-xl border border-border bg-surface-raised px-4 py-3">
+                  <VocabularyNotesMarkdown content={currentNotes} />
                 </div>
               ) : null}
             </>
