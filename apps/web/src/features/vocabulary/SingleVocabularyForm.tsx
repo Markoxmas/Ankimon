@@ -1,9 +1,7 @@
 import type { CreateVocabularyBody, LanguageDto } from '@ankimon/shared'
-import {
-  buildVocabularyNotesLlmPrompt,
-  getVocabularyFieldLabels,
-} from '@ankimon/shared'
+import { getVocabularyFieldLabels } from '@ankimon/shared'
 import { useState, type FormEvent } from 'react'
+import { CopyNotesPromptButton } from './CopyNotesPromptButton'
 import {
   plainTextFormProps,
   plainTextInputProps,
@@ -40,36 +38,6 @@ export function SingleVocabularyForm({
   const [native, setNative] = useState(initialValues?.native ?? '')
   const [notes, setNotes] = useState(initialValues?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [promptFeedback, setPromptFeedback] = useState<
-    'idle' | 'copied' | 'error'
-  >('idle')
-
-  const canCopyPrompt =
-    foreign.trim().length > 0 && native.trim().length > 0 && !disabled
-
-  async function handleCopyNotesPrompt() {
-    const foreignTrimmed = foreign.trim()
-    const nativeTrimmed = native.trim()
-    if (!foreignTrimmed || !nativeTrimmed) {
-      return
-    }
-
-    setPromptFeedback('idle')
-    const text = buildVocabularyNotesLlmPrompt({
-      languageName: language.name,
-      foreign: foreignTrimmed,
-      native: nativeTrimmed,
-    })
-
-    try {
-      await navigator.clipboard.writeText(text)
-      setPromptFeedback('copied')
-      window.setTimeout(() => setPromptFeedback('idle'), 2000)
-    } catch {
-      setPromptFeedback('error')
-    }
-  }
-
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const foreignTrimmed = foreign.trim()
@@ -154,20 +122,16 @@ export function SingleVocabularyForm({
           disabled={disabled}
           {...plainTextInputProps}
         />
-        <button
-          type="button"
-          disabled={!canCopyPrompt}
-          className="mt-2 flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-600 bg-surface-overlay px-3 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/80 disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={() => {
-            void handleCopyNotesPrompt()
-          }}
-        >
-          {promptFeedback === 'copied'
-            ? 'Copied to clipboard'
-            : promptFeedback === 'error'
-              ? 'Could not copy'
-              : 'Get prompt'}
-        </button>
+        <div className="mt-2">
+          <CopyNotesPromptButton
+            languageName={language.name}
+            foreign={foreign}
+            native={native}
+            usesNativeScript={language.usesNativeScript}
+            script={writing}
+            disabled={disabled}
+          />
+        </div>
       </label>
       {error ? <p className="text-sm text-red-400">{error}</p> : null}
     </form>

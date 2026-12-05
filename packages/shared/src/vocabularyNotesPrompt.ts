@@ -4,6 +4,8 @@ export const vocabularyNotesPromptInputSchema = z.object({
   languageName: z.string().trim().min(1),
   foreign: z.string().trim().min(1),
   native: z.string().trim().min(1),
+  usesNativeScript: z.boolean().optional().default(false),
+  script: z.string().nullable().optional(),
 });
 
 export type VocabularyNotesPromptInput = z.infer<
@@ -16,8 +18,13 @@ export function buildVocabularyNotesLlmPrompt(
 ): string {
   const parsed = vocabularyNotesPromptInputSchema.parse(input);
 
+  const header = [`Language: ${parsed.languageName}`];
+  if (parsed.usesNativeScript) {
+    header.push(`Script: ${parsed.script?.trim() ?? ""}`);
+  }
+
   return [
-    `Language: ${parsed.languageName}`,
+    ...header,
     `Word: ${parsed.foreign}`,
     `Translation: ${parsed.native}`,
     "The words in a language usually have the dictionary form and then they have a bunch of other forms that they can take. Give me a bunch of those forms. Do not use the script if the language has a script.",

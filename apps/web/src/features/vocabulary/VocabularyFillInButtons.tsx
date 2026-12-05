@@ -46,18 +46,12 @@ export function VocabularyFillInButtons({
         </Link>
       ) : null}
       {showNotes ? (
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => {
-            /* flow wired in a follow-up */
-          }}
-        >
+        <Link to="/vocabulary/fill-notes" className={buttonClass}>
           Fill in notes
           <span className="ml-2 tabular-nums text-slate-500">
             ({counts.missingNotes})
           </span>
-        </button>
+        </Link>
       ) : null}
     </div>
   )
