@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+export const vocabularyNotesPromptInputSchema = z.object({
+  languageName: z.string().trim().min(1),
+  foreign: z.string().trim().min(1),
+  native: z.string().trim().min(1),
+});
+
+export type VocabularyNotesPromptInput = z.infer<
+  typeof vocabularyNotesPromptInputSchema
+>;
+
+/** ChatGPT prompt for generating vocabulary notes to paste back into the app. */
+export function buildVocabularyNotesLlmPrompt(
+  input: VocabularyNotesPromptInput,
+): string {
+  const parsed = vocabularyNotesPromptInputSchema.parse(input);
+
+  return [
+    `Language: ${parsed.languageName}`,
+    `Word: ${parsed.foreign}`,
+    `Translation: ${parsed.native}`,
+    "The words in a language usually have the dictionary form and then they have a bunch of other forms that they can take. Give me a bunch of those forms. Do not use the script if the language has a script.",
+    "Give me a short description of how the word should be used and what are it's limitations. Tell me also what type of word it is.",
+    "Give me also 3 sentences in which the word is used. Sentences should be basic and around 7 words in length. Include translation of the sentences.",
+    "Short answer that i can copy paste into my notes.",
+  ].join("\n");
+}

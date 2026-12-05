@@ -1,7 +1,4 @@
-import {
-  createLanguageBodySchema,
-  parseBulkVocabularyText,
-} from "@ankimon/shared";
+import { createLanguageBodySchema } from "@ankimon/shared";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/app.js";
@@ -286,55 +283,4 @@ describe.skipIf(!dbAvailable)("API integration", () => {
     });
   });
 
-  describe("bulk import flow", () => {
-    it("parses bulk rows then inserts each via API (including duplicate add-anyway)", async () => {
-      const languageId = await createLanguage("Japanese", true);
-      const bulkText = [
-        "<食べる><taberu><to eat>",
-        "<><neko><cat>",
-        "<走る><hashiru><to run><I run>",
-      ].join("\n");
-
-      const parsed = parseBulkVocabularyText(bulkText, languageId, true);
-      expect(parsed.ok).toBe(true);
-      if (!parsed.ok) {
-        return;
-      }
-
-      const ids: string[] = [];
-      for (const row of parsed.rows) {
-        const res = await inject({
-          method: "POST",
-          url: "/api/vocabulary",
-          payload: row.body,
-        });
-        expect(res.statusCode).toBe(201);
-        ids.push(res.json().id);
-      }
-
-      const duplicateForeign = parsed.rows[1].body.foreign;
-      const addAnyway = await inject({
-        method: "POST",
-        url: "/api/vocabulary",
-        payload: {
-          ...parsed.rows[1].body,
-          native: "kitten",
-        },
-      });
-      expect(addAnyway.statusCode).toBe(201);
-
-      const list = await inject({
-        method: "GET",
-        url: `/api/vocabulary?languageId=${languageId}`,
-      });
-      expect(list.json().items).toHaveLength(4);
-
-      const dups = await inject({
-        method: "GET",
-        url: `/api/vocabulary/duplicates?languageId=${languageId}&foreign=${encodeURIComponent(duplicateForeign)}`,
-      });
-      expect(dups.json().items).toHaveLength(2);
-      expect(ids).toHaveLength(3);
-    });
-  });
 });

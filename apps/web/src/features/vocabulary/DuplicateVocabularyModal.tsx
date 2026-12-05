@@ -58,7 +58,7 @@ export function DuplicateVocabularyModal({
           {description ?? (
             <>
               This foreign form already appears in {language.name}. You can{' '}
-              {cancelLabel === 'Skip row' ? 'skip this row' : 'cancel'} or add
+              cancel or add
               another entry anyway (e.g. different script, same reading).
             </>
           )}
