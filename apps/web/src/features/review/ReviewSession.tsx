@@ -35,6 +35,7 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
   )
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  const [notesVisible, setNotesVisible] = useState(false)
   const [sessionTotal, setSessionTotal] = useState(0)
   const [complete, setComplete] = useState(false)
   const [daySummary, setDaySummary] = useState<{
@@ -77,7 +78,13 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
     setDaySummary(null)
   }, [data, languageId, reviewDate, sessionItems])
 
+  useEffect(() => {
+    setNotesVisible(false)
+  }, [index])
+
   const current = sessionItems?.[index]
+  const currentNotes = current?.notes?.trim() ?? ''
+  const hasNotes = currentNotes.length > 0
 
   async function rateCard(correct: boolean) {
     if (!current || ratingInFlight.current || submitState.isLoading) {
@@ -198,7 +205,7 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
           Reveal
         </button>
       ) : (
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col gap-3">
           <ReviewRatingButtons
             disabled={submitState.isLoading}
             onCorrect={() => {
@@ -208,6 +215,22 @@ export function ReviewSession({ language, languageId }: ReviewSessionProps) {
               void rateCard(false)
             }}
           />
+          {hasNotes ? (
+            <>
+              <button
+                type="button"
+                className="min-h-11 w-full rounded-xl border border-slate-600 bg-surface-overlay px-4 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/80"
+                onClick={() => setNotesVisible((visible) => !visible)}
+              >
+                {notesVisible ? 'Hide notes' : 'Show notes'}
+              </button>
+              {notesVisible ? (
+                <div className="rounded-xl border border-border bg-surface-raised px-4 py-3 text-left text-sm leading-relaxed whitespace-pre-wrap text-slate-300">
+                  {currentNotes}
+                </div>
+              ) : null}
+            </>
+          ) : null}
         </div>
       )}
 
